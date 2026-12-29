@@ -36,6 +36,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         makeMenu()
         makeApplicationMenu()
+        directPaste.sessionAvailable={ [weak self] in
+            guard let self else {return false}
+            return self.session.check(available:self.userSessionAvailable())
+        }
         mainWindow=MainWindow()
         session.onLock={ [weak self] in self?.clearVisibleSession() }
         mainWindow.onCopy={ [weak self] text in self?.copy(text) }

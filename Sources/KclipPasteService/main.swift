@@ -26,7 +26,6 @@ if CommandLine.arguments.contains("--self-test-network") {
 final class PasteService:NSObject,PasteServiceProtocol {
     let callerPID:pid_t
     private var operation=UUID()
-    init(callerPID:pid_t) {self.callerPID=callerPID}
     func permission(request:Bool,withReply reply:@escaping (Bool)->Void) {
         DispatchQueue.main.async {
             let options=[kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String:request] as CFDictionary
@@ -34,24 +33,37 @@ final class PasteService:NSObject,PasteServiceProtocol {
         }
     }
     func cancel() {DispatchQueue.main.async {self.operation=UUID()}}
-    private func sessionAvailable()->Bool {
-        guard let session=CGSessionCopyCurrentDictionary() as? [String:Any] else {return false}
-        return session[kCGSessionOnConsoleKey as String] as? Bool == true && session["CGSSessionScreenIsLocked"] as? Bool != true
+    private let client:PasteClientProtocol
+    init(callerPID:pid_t,client:PasteClientProtocol) {self.callerPID=callerPID;self.client=client}
+    private func validateSession(token:UUID,reply:@escaping (Bool,String)->Void,then:@escaping ()->Void) {
+        var answered=false
+        client.validateSession { allowed in DispatchQueue.main.async {
+            guard !answered else {return};answered=true
+            guard self.operation == token,allowed else {reply(false,"Paste cancelled because the session is locked or the request is no longer active.");return}
+            then()
+        } }
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.5) {
+            guard !answered else {return};answered=true
+            reply(false,"The app could not confirm an active session. Nothing was pasted.")
+        }
     }
     func paste(targetPID:Int32,clipboardChange:Int,withReply reply:@escaping (Bool,String)->Void) {
         DispatchQueue.main.async {
             self.operation=UUID();let token=self.operation
-            guard self.sessionAvailable(),AXIsProcessTrusted(),CGPreflightPostEventAccess() else {reply(false,"Enable Accessibility access for kclip to paste directly.");return}
-            guard let target=NSRunningApplication(processIdentifier:targetPID),!target.isTerminated,target.activationPolicy == .regular,targetPID != self.callerPID else {reply(false,"The destination app is no longer available. The text is on your clipboard.");return}
-            let front=NSWorkspace.shared.frontmostApplication?.processIdentifier
-            guard front == self.callerPID || front == targetPID else {reply(false,"Focus changed. The text is on your clipboard; nothing was pasted.");return}
-            target.activate(options:[.activateIgnoringOtherApps])
-            self.waitAndPaste(target:target,clipboardChange:clipboardChange,token:token,attempt:0,reply:reply)
+            self.validateSession(token:token,reply:reply) {
+                guard let target=NSRunningApplication(processIdentifier:targetPID),!target.isTerminated,target.activationPolicy == .regular,targetPID != self.callerPID else {reply(false,"The destination app is no longer available. The text is on your clipboard.");return}
+                guard AXIsProcessTrusted(),CGPreflightPostEventAccess() else {reply(false,"Enable Accessibility access for kclip to paste directly.");return}
+                let front=NSWorkspace.shared.frontmostApplication?.processIdentifier
+                guard front == self.callerPID || front == targetPID else {reply(false,"Focus changed. The text is on your clipboard; nothing was pasted.");return}
+                guard NSPasteboard.general.changeCount == clipboardChange else {reply(false,"The clipboard changed. Nothing was pasted.");return}
+                target.activate(options:[.activateIgnoringOtherApps])
+                self.waitAndPaste(target:target,clipboardChange:clipboardChange,token:token,attempt:0,reply:reply)
+            }
         }
     }
     private func waitAndPaste(target:NSRunningApplication,clipboardChange:Int,token:UUID,attempt:Int,reply:@escaping (Bool,String)->Void) {
         DispatchQueue.main.asyncAfter(deadline:.now()+0.05) {
-            guard self.operation == token,self.sessionAvailable(),NSPasteboard.general.changeCount == clipboardChange,!target.isTerminated else {reply(false,"Paste cancelled because the session or clipboard changed.");return}
+            guard self.operation == token,NSPasteboard.general.changeCount == clipboardChange,!target.isTerminated else {reply(false,"Paste cancelled because the session or clipboard changed.");return}
             let front=NSWorkspace.shared.frontmostApplication?.processIdentifier
             guard front == target.processIdentifier || front == self.callerPID else {reply(false,"Focus changed. Nothing was pasted.");return}
             let flags=CGEventSource.flagsState(.combinedSessionState).intersection([.maskCommand,.maskShift,.maskAlternate,.maskControl])
@@ -59,11 +71,16 @@ final class PasteService:NSObject,PasteServiceProtocol {
                 guard attempt < 19 else {reply(false,"Could not focus the destination app. The text is on your clipboard.");return}
                 self.waitAndPaste(target:target,clipboardChange:clipboardChange,token:token,attempt:attempt+1,reply:reply);return
             }
-            guard AXIsProcessTrusted(),CGPreflightPostEventAccess(),let source=CGEventSource(stateID:.privateState),let down=CGEvent(keyboardEventSource:source,virtualKey:9,keyDown:true),let up=CGEvent(keyboardEventSource:source,virtualKey:9,keyDown:false) else {reply(false,"Accessibility access is required. The text is on your clipboard.");return}
-            down.flags = .maskCommand;up.flags = .maskCommand
-            // Only Cmd-V is synthesized; never Return, never clipboard contents.
-            down.postToPid(target.processIdentifier);up.postToPid(target.processIdentifier)
-            reply(true,"")
+            self.validateSession(token:token,reply:reply) {
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == target.processIdentifier,
+                      NSPasteboard.general.changeCount == clipboardChange,!target.isTerminated,
+                      CGEventSource.flagsState(.combinedSessionState).intersection([.maskCommand,.maskShift,.maskAlternate,.maskControl]).isEmpty else {reply(false,"Focus, clipboard or keyboard state changed. Nothing was pasted.");return}
+                guard AXIsProcessTrusted(),CGPreflightPostEventAccess(),let source=CGEventSource(stateID:.privateState),let down=CGEvent(keyboardEventSource:source,virtualKey:9,keyDown:true),let up=CGEvent(keyboardEventSource:source,virtualKey:9,keyDown:false) else {reply(false,"Accessibility access is required. The text is on your clipboard.");return}
+                down.flags = .maskCommand;up.flags = .maskCommand
+                // Only Cmd-V is synthesized; never Return, never clipboard contents.
+                down.postToPid(target.processIdentifier);up.postToPid(target.processIdentifier)
+                reply(true,"")
+            }
         }
     }
 }
@@ -74,7 +91,9 @@ final class Listener:NSObject,NSXPCListenerDelegate {
         var code:SecCode?
         guard SecCodeCopyGuestWithAttributes(nil,[kSecGuestAttributePid as String:connection.processIdentifier] as CFDictionary,[],&code) == errSecSuccess,let code,SecCodeCheckValidity(code,[],nil) == errSecSuccess else {return false}
         connection.exportedInterface=NSXPCInterface(with:PasteServiceProtocol.self)
-        let service=PasteService(callerPID:connection.processIdentifier)
+        connection.remoteObjectInterface=NSXPCInterface(with:PasteClientProtocol.self)
+        guard let client=connection.remoteObjectProxyWithErrorHandler({_ in}) as? PasteClientProtocol else {return false}
+        let service=PasteService(callerPID:connection.processIdentifier,client:client)
         connection.exportedObject=service
         connection.invalidationHandler={service.cancel()}
         connection.resume();return true

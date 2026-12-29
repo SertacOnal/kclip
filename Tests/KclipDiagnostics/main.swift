@@ -7,6 +7,13 @@ import Darwin
 import AppKit
 import Carbon
 
+final class DiagnosticPasteClient:NSObject,PasteClientProtocol {
+    var allowed=false
+    var responds=true
+    func validateSession(withReply reply:@escaping (Bool)->Void) {
+        DispatchQueue.main.async {if self.responds {reply(self.allowed)}}
+    }
+}
 // Separate diagnostic executable: synthetic values only; never reads the general pasteboard.
 let keychain=KeychainKey(service:"local.kclip.diagnostics."+UUID().uuidString)
 let folder=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("kclip-diagnostics-"+UUID().uuidString)
@@ -50,6 +57,8 @@ do {
     print("PASS: timed pause resumes without capturing paused clipboard content")
     _ = NSApplication.shared
     let connection=NSXPCConnection(serviceName:"local.kclip.paste")
+    let sessionClient=DiagnosticPasteClient()
+    connection.exportedInterface=NSXPCInterface(with:PasteClientProtocol.self);connection.exportedObject=sessionClient
     connection.remoteObjectInterface=NSXPCInterface(with:PasteServiceProtocol.self);connection.resume()
     var helperResponded=false
     var helperFailed=false
@@ -57,12 +66,16 @@ do {
     proxy?.permission(request:false) {_ in helperResponded=true}
     let until=Date().addingTimeInterval(5)
     while !helperResponded && !helperFailed && Date() < until {RunLoop.current.run(until:Date().addingTimeInterval(0.05))}
-    var invalidPasteRejected=false
-    proxy?.paste(targetPID:-1,clipboardChange:-1) {success,_ in invalidPasteRejected = !success}
-    let invalidUntil=Date().addingTimeInterval(3)
-    while !invalidPasteRejected && Date() < invalidUntil {RunLoop.current.run(until:Date().addingTimeInterval(0.05))}
+    for (allowed,responds,expected) in [(false,true,"session is locked"),(true,true,"destination app"),(true,false,"could not confirm")] {
+        sessionClient.allowed=allowed;sessionClient.responds=responds
+        var result:String?
+        proxy?.paste(targetPID:-1,clipboardChange:-1) {success,message in result=success ? "UNEXPECTED SUCCESS" : message}
+        let until=Date().addingTimeInterval(3)
+        while result == nil && Date() < until {RunLoop.current.run(until:Date().addingTimeInterval(0.05))}
+        guard result?.contains(expected) == true else {print("FAIL: session callback case allowed=\(allowed), responds=\(responds): \(result ?? "timeout")");exit(1)}
+    }
     connection.invalidate()
-    guard invalidPasteRejected else {print("FAIL: invalid paste request did not fail closed");exit(1)}
+    print("PASS: authenticated session callback accepts active, rejects locked and times out missing replies")
     guard helperResponded && !helperFailed else {print("FAIL: sandbox-to-paste-helper XPC connection");exit(1)}
     print("PASS: sandboxed app connects to authenticated paste helper without requesting access")
     let first=HotKey(),second=HotKey()
