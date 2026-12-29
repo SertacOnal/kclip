@@ -16,3 +16,5 @@ work/
 .env.*
 __pycache__/
 *.pyc
+
+.signing.local.json

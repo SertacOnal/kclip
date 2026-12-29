@@ -1,6 +1,6 @@
 # Signing and release runbook
 
-Status: release tooling prepared; no Developer ID identity configured, no notarized release or Homebrew tap published. Initial packaging targets Apple Silicon only. Intel/universal support needs separate build and device testing.
+Status: publisher Developer ID signing verified locally; notarization credentials and public release/tap publication still pending. Initial packaging targets Apple Silicon only. Intel/universal support needs separate build and device testing.
 
 ## Identity and local data
 
@@ -31,7 +31,7 @@ export KCLIP_SIGN_IDENTITY='Developer ID Application: YOUR NAME (TEAMID)'
 ./scripts/build.sh
 ```
 
-Without that variable, build.sh intentionally produces a development-only ad-hoc build and prints a warning. It does not replace `/Applications/kclip.app` automatically. Keep ad-hoc builds away from your everyday installed copy once persistent signing is configured.
+The ignored `.signing.local.json` can also hold `identity` (certificate SHA-1 fingerprint or full name), `team_id`, and `notary_profile`. Environment variables override it. A fingerprint avoids locale issues with non-ASCII certificate names; update the fingerprint when renewing the certificate. No passwords or private keys go in this file. If neither the variable nor local config supplies an identity, build.sh produces a development-only ad-hoc build and prints a warning. It does not replace `/Applications/kclip.app` automatically. Keep ad-hoc builds away from your everyday installed copy once persistent signing is configured.
 
 ## Prepare a public release
 

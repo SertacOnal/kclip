@@ -3,6 +3,10 @@
 import hashlib, json, os, pathlib, platform, re, subprocess, sys
 root = pathlib.Path(__file__).resolve().parents[1]
 os.chdir(root)
+config_path = root / ".signing.local.json"
+config = json.loads(config_path.read_text()) if config_path.exists() else {}
+for env_name, key in [("KCLIP_SIGN_IDENTITY", "identity"), ("KCLIP_TEAM_ID", "team_id"), ("KCLIP_NOTARY_PROFILE", "notary_profile")]:
+    if key in config and env_name not in os.environ: os.environ[env_name] = config[key]
 def run(*args, **kw): return subprocess.run(args, check=True, **kw)
 for name in ["KCLIP_SIGN_IDENTITY", "KCLIP_TEAM_ID", "KCLIP_VERSION", "KCLIP_BUILD", "KCLIP_NOTARY_PROFILE"]:
     if not os.environ.get(name): sys.exit("Missing " + name)
@@ -14,7 +18,7 @@ archive = output / ("kclip-" + version + "-arm64.zip")
 if archive.exists(): sys.exit("Release archive already exists; choose a new version")
 if platform.machine() != "arm64": sys.exit("Initial release pipeline supports Apple Silicon only")
 # Fail before compiling/submitting if the selected identity is unsuitable.
-if not os.environ["KCLIP_SIGN_IDENTITY"].startswith("Developer ID Application: "):
+if not (os.environ["KCLIP_SIGN_IDENTITY"].startswith("Developer ID Application: ") or re.fullmatch(r"[A-Fa-f0-9]{40}", os.environ["KCLIP_SIGN_IDENTITY"])):
     sys.exit("Public release requires Developer ID Application")
 if not re.fullmatch(r"[A-Z0-9]{10}", os.environ["KCLIP_TEAM_ID"]): sys.exit("Invalid Apple Team ID")
 run("./scripts/build.sh", env=dict(os.environ, KCLIP_RELEASE="1"))

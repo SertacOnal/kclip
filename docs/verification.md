@@ -102,3 +102,10 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Build script accepts a persistent signing identity, timestamps certificate-signed bundles and distinguishes ad-hoc development from release mode. Validated version/build numbers are applied to app and helper.
 - Release tooling checks Developer ID certificate OID, Apple anchor, Team ID, hardened runtime and timestamp; requires notarization Accepted, stapling and Gatekeeper assessment before final ZIP/checksum/Cask generation. Initial release architecture is arm64. No publication/automatic installation or credential creation performed.
 - Release build and 88 core checks passed; encrypted persistence, independent keys, sandbox and XPC diagnostics passed. Negative tests verified ad-hoc/missing-credential refusal and metadata versioning. Real Apple signing/notarization, tap installation and same-identity upgrade tests remain blocked on publisher credentials and a published release.
+
+## Developer ID onboarding
+
+- Imported the user-provided Developer ID Application certificate into login Keychain; verified its public key matches the previously generated CSR. Installed Apple's Developer ID G2 intermediate certificate without custom trust overrides. A valid signing identity is now available.
+- Configured ignored local signing settings; full builds select the certificate fingerprint to avoid non-ASCII certificate-name locale ambiguity. Fixed inline codesign requirement syntax (`-R =...`); actual Apple-anchor/Developer-ID-OID/team/hardened-runtime/timestamp checks now pass.
+- Signed the host and XPC helper successfully. A separate copy with changed build metadata retains the same designated requirement and passes signature verification. This verifies stable code identity, not yet interactive Keychain/TCC behavior across upgrades.
+- Notarization cannot proceed until the user creates the local `kclip-notary` credential profile. No credentials requested in chat, no private key exported, no release published, and installed app not replaced during this onboarding step.

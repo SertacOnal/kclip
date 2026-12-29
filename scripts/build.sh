@@ -1,9 +1,16 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-SIGN_IDENTITY=${KCLIP_SIGN_IDENTITY:--}
+SIGN_IDENTITY=${KCLIP_SIGN_IDENTITY:-$(python3 scripts/signing-config.py identity)}
+SIGN_IDENTITY=${SIGN_IDENTITY:--}
+KCLIP_TEAM_ID=${KCLIP_TEAM_ID:-$(python3 scripts/signing-config.py team_id)}
 if [ "${KCLIP_RELEASE:-0}" = 1 ]; then
-    case "$SIGN_IDENTITY" in "Developer ID Application: "*) ;; *) echo "Release requires a Developer ID Application identity." >&2; exit 1;; esac
+    python3 - "$SIGN_IDENTITY" <<'CHECK'
+import re, sys
+identity = sys.argv[1]
+if not (identity.startswith("Developer ID Application: ") or re.fullmatch(r"[A-Fa-f0-9]{40}", identity)):
+    sys.exit("Release requires a Developer ID Application identity or certificate fingerprint.")
+CHECK
     test -n "${KCLIP_TEAM_ID:-}" || { echo "KCLIP_TEAM_ID is required." >&2; exit 1; }
 fi
 swift build --build-system native -c release --product kclip
