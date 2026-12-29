@@ -60,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     private func makeMenu() {
         statusItem=NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
-        statusItem.button?.image=NSImage(systemSymbolName:"clipboard",accessibilityDescription:"kclip")
+        statusItem.button?.image=Brand.image(size:20)
         statusItem.button?.toolTip="kclip · Şifreli pano geçmişi"
         let menu=NSMenu()
         let show=NSMenuItem(title:"kclip’i aç",action:#selector(showMain),keyEquivalent:"");show.target=self;menu.addItem(show)
@@ -76,7 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func updateMenu() {
         pauseItem?.title=prefs.enabled ? "İzlemeyi duraklat" : "İzlemeyi başlat"
         retryItem?.isHidden=session.failure == nil
-        statusItem?.button?.image=NSImage(systemSymbolName:session.failure == nil ? "clipboard" : "exclamationmark.triangle",accessibilityDescription:session.failure == nil ? "kclip" : "kclip kayıt hatası; izleme durdu")
+        statusItem?.button?.image=Brand.image(size:20,warning:session.failure != nil)
         statusItem?.button?.toolTip=session.failure == nil ? "kclip · Şifreli pano geçmişi" : "Kayıt başarısız; izleme durdu. kclip’i açıp yeniden deneyin."
     }
     private func makeApplicationMenu() {

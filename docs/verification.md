@@ -24,3 +24,12 @@ Salt okunur bağımsız inceleme üç önemli bulgu verdi. Bildirim gelmeden otu
 Ek düzeltmeler: Enter yalnızca arama/tablo gezinmesinde kopyalama yapar; ayarlar kayıt temizleme hatasını başarı gibi göstermez. Bu Mac’in varsayılan klasik Keychain yolu `security default-keychain -d user` ile login.keychain-db olarak doğrulandı. Farklı default Keychain kullanan makinelerde seçilen depo değişebilir; bu ortam değişikliği burada test edilmedi.
 
 Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile arama metnini değiştirme, Command-W ile Ayarlar penceresini kapatma ve Command-Q ile çıkış doğrulandı. Carbon kısayol kaydı ve çakışma testleri geçti; otomasyonla başka uygulamadan gönderilen Option-Space pencere açılışı gözlenemedi (native otomasyon pencere hedefi zaman aşımına uğradı). Fiziksel global kısayol tetikleme kullanıcı tarafından ayrıca denenmeli; menü çubuğu ve uygulamayı yeniden açma alternatifleri vardır.
+
+## 2026-12-29 — Command palette and brand refresh
+
+- Dark native AppKit command palette with search, rounded violet selection, full-text preview, record count and keyboard hints; matching settings appearance.
+- Original cyan/violet/pink vector K mark, non-template colored status item (orange failure badge retained), and bundled multi-resolution `.icns` app icon. Regenerate with `scripts/generate-icons.sh`.
+- Reference for the list/detail interaction: https://www.raycast.com/core-features/clipboard-history . No Raycast artwork or code is included.
+- Release build and strict installed-app signature verification passed. Existing core suite: 74 checks, zero failures.
+- Native UI inspection verified empty state, calculator result `(125 + 75) * 1.20 = 240`, settings, selected-row navigation and full-width text preview. Populated-history inspection used a separate temporary app with synthetic records; real clipboard monitoring remained off. Preview process stopped afterward.
+- Privacy closure now clears the preview text and metadata as well as the existing search/list fields.

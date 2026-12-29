@@ -2,6 +2,10 @@ import AppKit
 import KclipCore
 
 final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate {
+    private let detail=NSTextView()
+    private let detailMeta=NSTextField(labelWithString:"")
+    private let countLabel=NSTextField(labelWithString:"GEÇMİŞ")
+    private let emptyCard=NSView()
     private let search=NSSearchField()
     private let table=NSTableView()
     private let status=NSTextField(wrappingLabelWithString:"")
@@ -23,46 +27,85 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     var onSettings: (()->Void)?
     var onClose: (()->Void)?
     init() {
-        let panel=NSPanel(contentRect:NSRect(x:0,y:0,width:680,height:560),styleMask:[.titled,.closable,.resizable],backing:.buffered,defer:false)
-        panel.title="kclip";panel.minSize=NSSize(width:560,height:440);panel.isReleasedWhenClosed=false
+        let panel=NSPanel(contentRect:NSRect(x:0,y:0,width:820,height:540),styleMask:[.titled,.closable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
+        panel.title="kclip";panel.minSize=NSSize(width:760,height:480);panel.isReleasedWhenClosed=false
+        panel.titleVisibility = .hidden;panel.titlebarAppearsTransparent=true
+        panel.appearance=NSAppearance(named:.darkAqua);panel.backgroundColor=Brand.surface
         panel.level = .floating;panel.collectionBehavior=[.moveToActiveSpace,.fullScreenAuxiliary]
         super.init(window:panel);panel.delegate=self
         let root=NSView();panel.contentView=root
-        let title=NSTextField(labelWithString:"kclip")
-        title.font = .systemFont(ofSize:26,weight:.bold)
-        let subtitle=NSTextField(labelWithString:"Pano geçmişin. Sadece senin Mac’inde.")
-        subtitle.textColor = .secondaryLabelColor
-        let settings=NSButton(title:"Ayarlar",target:self,action:#selector(settingsPressed))
-        settings.bezelStyle = .rounded
-        let heading=NSStackView(views:[title,NSView(),settings]);heading.orientation = .horizontal
-        search.placeholderString="Geçmişte ara veya hesapla · 125 × 1,20"
-        search.font = .systemFont(ofSize:18);search.delegate=self;search.sendsSearchStringImmediately=true
+        func label(_ text:String,_ size:CGFloat,_ weight:NSFont.Weight = .regular)->NSTextField {
+            let v=NSTextField(labelWithString:text);v.font = .systemFont(ofSize:size,weight:weight);return v
+        }
+        func divider()->NSView { let v=NSBox();v.boxType = .separator;return v }
+        let logo=NSImageView();logo.image=Brand.image(size:32)
+        logo.widthAnchor.constraint(equalToConstant:32).isActive=true
+        logo.heightAnchor.constraint(equalToConstant:32).isActive=true
+        search.placeholderString="Geçmişte ara veya bir işlem yaz…"
+        search.font = .systemFont(ofSize:21,weight:.regular);search.delegate=self;search.sendsSearchStringImmediately=true
+        (search.cell as? NSSearchFieldCell)?.searchButtonCell=nil
+        search.isBordered=false;search.focusRingType = .none;search.drawsBackground=false
         search.setAccessibilityLabel("Geçmişte ara veya hesapla")
+        let settings=NSButton(image:NSImage(systemSymbolName:"slider.horizontal.3",accessibilityDescription:"Ayarlar")!,target:self,action:#selector(settingsPressed))
+        settings.bezelStyle = .inline;settings.isBordered=false;settings.toolTip="Ayarlar ve klavye kısayolu"
+        let heading=NSStackView(views:[logo,search,settings]);heading.spacing=14
+        heading.heightAnchor.constraint(equalToConstant:56).isActive=true
         copyResult.title="";copyResult.target=self;copyResult.action=#selector(copyCalculation);copyResult.bezelStyle = .rounded;copyResult.isHidden=true
-        copyResult.contentTintColor = .controlAccentColor
+        copyResult.font = .monospacedDigitSystemFont(ofSize:22,weight:.medium);copyResult.contentTintColor=Brand.violet
+        copyResult.heightAnchor.constraint(equalToConstant:54).isActive=true
+        countLabel.font = .systemFont(ofSize:10,weight:.semibold);countLabel.textColor = .secondaryLabelColor
+        let privateLabel=label("Yalnızca bu Mac’te",11);privateLabel.textColor = .secondaryLabelColor
+        let section=NSStackView(views:[countLabel,NSView(),privateLabel]);section.orientation = .horizontal
         let col=NSTableColumn(identifier:NSUserInterfaceItemIdentifier("entry"));table.addTableColumn(col)
-        table.headerView=nil;table.rowHeight=60;table.allowsMultipleSelection=true;table.usesAlternatingRowBackgroundColors=true
+        table.headerView=nil;table.rowHeight=66;table.allowsMultipleSelection=true;table.backgroundColor=Brand.surface
+        table.intercellSpacing=NSSize(width:0,height:2);table.selectionHighlightStyle = .regular
         table.delegate=self;table.dataSource=self;table.target=self;table.doubleAction=#selector(copySelected)
         table.setAccessibilityLabel("Pano geçmişi; çoklu seçim için Command veya Shift kullanın")
         let scroll=NSScrollView();scroll.documentView=table;scroll.hasVerticalScroller=true;scroll.drawsBackground=false
-        scroll.borderType = .bezelBorder
-        empty.textColor = .secondaryLabelColor;empty.alignment = .center;empty.maximumNumberOfLines=3
-        status.font = .systemFont(ofSize:11);status.textColor = .secondaryLabelColor;status.maximumNumberOfLines=3
-        remove.target=self;remove.action=#selector(deleteSelected);remove.bezelStyle = .rounded
-        clear.target=self;clear.action=#selector(clearPressed);clear.bezelStyle = .rounded
-        start.target=self;start.action=#selector(startPressed);start.bezelStyle = .rounded
-        retry.target=self;retry.action=#selector(retryPressed);retry.bezelStyle = .rounded;retry.isHidden=true
+        detail.isEditable=false;detail.isSelectable=true;detail.drawsBackground=false
+        detail.font = .systemFont(ofSize:15);detail.textColor = .labelColor
+        detail.textContainerInset=NSSize(width:14,height:14);detail.isHorizontallyResizable=false
+        detail.isVerticallyResizable=true;detail.minSize=NSSize(width:0,height:0);detail.maxSize=NSSize(width:CGFloat.greatestFiniteMagnitude,height:CGFloat.greatestFiniteMagnitude)
+        detail.autoresizingMask=[.width];detail.textContainer?.widthTracksTextView=false
+        let preview=PreviewScrollView();detail.frame=NSRect(x:0,y:0,width:360,height:200);preview.documentView=detail;preview.hasVerticalScroller=true;preview.drawsBackground=false
+        detailMeta.font = .systemFont(ofSize:11);detailMeta.textColor = .secondaryLabelColor;detailMeta.lineBreakMode = .byTruncatingMiddle
+        let detailTitle=label("ÖNİZLEME",10,.semibold);detailTitle.textColor = .secondaryLabelColor
+        let right=NSStackView(views:[detailTitle,preview,detailMeta]);right.orientation = .vertical;right.alignment = .leading;right.spacing=10
+        preview.widthAnchor.constraint(equalTo:right.widthAnchor).isActive=true
+        detailMeta.widthAnchor.constraint(equalTo:right.widthAnchor).isActive=true
+        let vertical=NSBox();vertical.boxType = .separator
+        let body=NSStackView(views:[scroll,vertical,right]);body.orientation = .horizontal;body.spacing=16;body.alignment = .height
+        scroll.widthAnchor.constraint(equalTo:body.widthAnchor,multiplier:0.47).isActive=true
+        right.widthAnchor.constraint(equalTo:body.widthAnchor,multiplier:0.53,constant:-33).isActive=true
+        vertical.widthAnchor.constraint(equalToConstant:1).isActive=true
+        vertical.heightAnchor.constraint(equalTo:body.heightAnchor).isActive=true
+        let content=NSView();body.translatesAutoresizingMaskIntoConstraints=false;content.addSubview(body)
+        NSLayoutConstraint.activate([body.leadingAnchor.constraint(equalTo:content.leadingAnchor),body.trailingAnchor.constraint(equalTo:content.trailingAnchor),body.topAnchor.constraint(equalTo:content.topAnchor),body.bottomAnchor.constraint(equalTo:content.bottomAnchor)])
+        emptyCard.wantsLayer=true;emptyCard.layer?.backgroundColor=Brand.surface.cgColor;emptyCard.translatesAutoresizingMaskIntoConstraints=false;content.addSubview(emptyCard)
+        let hero=NSImageView();hero.image=Brand.image(size:64);hero.heightAnchor.constraint(equalToConstant:64).isActive=true
+        let welcome=label("Kopyaladıkların, elinin altında.",22,.semibold)
+        empty.textColor = .secondaryLabelColor;empty.alignment = .center;empty.font = .systemFont(ofSize:13);empty.maximumNumberOfLines=3
+        let example=label("Hızlı hesap için dene:  (125 + 75) × 1,20",12);example.textColor = .tertiaryLabelColor
+        let emptyStack=NSStackView(views:[hero,welcome,empty,example]);emptyStack.orientation = .vertical;emptyStack.spacing=16;emptyStack.translatesAutoresizingMaskIntoConstraints=false;emptyCard.addSubview(emptyStack)
+        NSLayoutConstraint.activate([emptyCard.leadingAnchor.constraint(equalTo:content.leadingAnchor),emptyCard.trailingAnchor.constraint(equalTo:content.trailingAnchor),emptyCard.topAnchor.constraint(equalTo:content.topAnchor),emptyCard.bottomAnchor.constraint(equalTo:content.bottomAnchor),emptyStack.centerXAnchor.constraint(equalTo:emptyCard.centerXAnchor),emptyStack.centerYAnchor.constraint(equalTo:emptyCard.centerYAnchor),empty.widthAnchor.constraint(equalTo:emptyCard.widthAnchor,constant:-40)])
+        status.font = .systemFont(ofSize:11);status.textColor = .secondaryLabelColor;status.maximumNumberOfLines=2
+        remove.target=self;remove.action=#selector(deleteSelected)
+        clear.target=self;clear.action=#selector(clearPressed)
+        start.target=self;start.action=#selector(startPressed)
+        retry.target=self;retry.action=#selector(retryPressed);retry.isHidden=true
+        for button in [remove,clear,start,retry] {button.bezelStyle = .rounded;button.controlSize = .small;button.font = .systemFont(ofSize:11)}
+        start.contentTintColor=Brand.violet
         let footer=NSStackView(views:[remove,clear,retry,NSView(),start]);footer.orientation = .horizontal
-        let hint=NSTextField(labelWithString:"↑↓ seç  ·  Enter kopyala  ·  ⌘V yapıştır  ·  ⌘/Shift ile çoklu seç")
-        hint.font = .systemFont(ofSize:11);hint.textColor = .tertiaryLabelColor
-        let stack=NSStackView(views:[heading,subtitle,search,copyResult,scroll,empty,status,footer,hint])
+        let hint=label("↑ ↓  Gezin     ↵  Kopyala     ⌘V  Yapıştır",11);hint.textColor = .secondaryLabelColor
+        let wordmark=label("kclip",12,.bold);wordmark.textColor=Brand.violet
+        let bottom=NSStackView(views:[wordmark,NSView(),hint]);bottom.orientation = .horizontal
+        let stack=NSStackView(views:[heading,divider(),section,copyResult,content,divider(),status,footer,bottom])
         stack.orientation = .vertical;stack.alignment = .leading;stack.spacing=12;stack.translatesAutoresizingMaskIntoConstraints=false
         root.addSubview(stack)
-        NSLayoutConstraint.activate([stack.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:20),stack.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-20),stack.topAnchor.constraint(equalTo:root.topAnchor,constant:18),stack.bottomAnchor.constraint(equalTo:root.bottomAnchor,constant:-16)])
-        for view in [heading,search,copyResult,scroll,empty,status,footer] { view.widthAnchor.constraint(equalTo:stack.widthAnchor).isActive=true }
-        scroll.heightAnchor.constraint(greaterThanOrEqualToConstant:120).isActive=true
-        search.heightAnchor.constraint(equalToConstant:36).isActive=true
-        scroll.setContentHuggingPriority(.defaultLow,for:.vertical)
+        NSLayoutConstraint.activate([stack.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:20),stack.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-20),stack.topAnchor.constraint(equalTo:root.topAnchor,constant:32),stack.bottomAnchor.constraint(equalTo:root.bottomAnchor,constant:-16)])
+        for view in stack.arrangedSubviews { view.widthAnchor.constraint(equalTo:stack.widthAnchor).isActive=true }
+        content.heightAnchor.constraint(greaterThanOrEqualToConstant:180).isActive=true
+        content.setContentHuggingPriority(.defaultLow,for:.vertical)
         keyMonitor=NSEvent.addLocalMonitorForEvents(matching:.keyDown) { [weak self] event in
             guard let self,self.window?.isKeyWindow==true else { return event }
             if event.keyCode==53 { self.close();return nil }
@@ -87,7 +130,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         clear.isEnabled=readable && !entries.isEmpty
         refresh(selected:selected)
     }
-    func forget() { entries=[];visible=[];result=nil;search.stringValue="";copyResult.title="";copyResult.isHidden=true;table.reloadData() }
+    func forget() { entries=[];visible=[];result=nil;search.stringValue="";copyResult.title="";copyResult.isHidden=true;table.reloadData();detail.string="";detailMeta.stringValue="" }
     func controlTextDidChange(_ obj:Notification) { refresh(selected:[]) }
     private func refresh(selected:Set<UUID>) {
         let q=search.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
@@ -100,7 +143,8 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         result=(try? Calculator.evaluate(normalized)).map(Calculator.formatted)
         copyResult.isHidden=result == nil
         copyResult.title=result.map { "= \($0)     ·     Sonucu kopyala" } ?? ""
-        empty.isHidden = !visible.isEmpty
+        emptyCard.isHidden = !visible.isEmpty
+        countLabel.stringValue="GEÇMİŞ  ·  \(visible.count)"
         empty.stringValue=entries.isEmpty ? "Geçmiş henüz boş. İzlemeyi başlatıp yeni bir metin kopyalayın.\nHesap makinesi izleme kapalıyken de çalışır." : "Bu aramaya uyan kayıt yok."
         selectionChanged()
     }
@@ -117,7 +161,13 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         return stack
     }
     func tableViewSelectionDidChange(_ notification:Notification) { selectionChanged() }
-    private func selectionChanged() { remove.isEnabled = !table.selectedRowIndexes.isEmpty;remove.title=table.selectedRowIndexes.count>1 ? "\(table.selectedRowIndexes.count) kaydı sil" : "Seçileni sil" }
+    func tableView(_ tableView:NSTableView,rowViewForRow row:Int)->NSTableRowView? { PaletteRow() }
+    private func selectionChanged() {
+        if visible.indices.contains(table.selectedRow) {
+            let entry=visible[table.selectedRow];detail.string=entry.text
+            detailMeta.stringValue="\(entry.text.count) karakter · " + entry.date.formatted(date:.abbreviated,time:.shortened)
+        } else { detail.string="";detailMeta.stringValue="" }
+        remove.isEnabled = !table.selectedRowIndexes.isEmpty;remove.title=table.selectedRowIndexes.count>1 ? "\(table.selectedRowIndexes.count) kaydı sil" : "Seçileni sil" }
     private func moveSelection(_ delta:Int) {
         guard !visible.isEmpty else { return }
         let row=min(visible.count-1,max(0,table.selectedRow+delta));table.selectRowIndexes(IndexSet(integer:row),byExtendingSelection:false);table.scrollRowToVisible(row)

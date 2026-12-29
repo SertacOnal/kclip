@@ -18,6 +18,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     var onReset: (()->Void)?
     init() {
         let window=NSWindow(contentRect:NSRect(x:0,y:0,width:580,height:620),styleMask:[.titled,.closable],backing:.buffered,defer:false)
+        window.appearance=NSAppearance(named:.darkAqua);window.backgroundColor=Brand.surface
         window.title="kclip · Ayarlar";window.isReleasedWhenClosed=false
         super.init(window:window);window.delegate=self
         let title=NSTextField(labelWithString:"Sana göre, yerel ve sade.");title.font = .systemFont(ofSize:22,weight:.semibold)
