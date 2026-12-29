@@ -2,15 +2,15 @@
 
 # kclip
 
-Your clipboard history, a shortcut away. A lightweight, native macOS app built with Swift and AppKit: copy text, open **⌘⇧V**, search, and press **Return** to paste into your previous app.
+Your clipboard history, a shortcut away. A lightweight, native macOS app: copy text, open **⌘⇧V**, search, and press **Return** to paste into your previous app.
 
 History stays encrypted on your Mac, with a separate key for each macOS account. No account signup, cloud sync or telemetry. Update checks happen only when you click **Check for Updates…**.
 
-[Install](#install) · [First launch](#first-launch) · [Update](#update) · [Privacy](#privacy-and-network-access) · [Test reports](docs/test-reports/README.md)
+[Install](#install) · [First launch](#first-launch) · [Update](#update) · [Privacy](#privacy-and-network-access)
 
 <p align="center"><img src="docs/images/history-search.jpg" width="820" alt="Clipboard history filtered by project, showing three sample results on the left and the selected launch checklist in the preview on the right"></p>
 
-*Search on the left, full-text preview on the right. This screenshot uses the actual kclip interface with fictional, in-memory sample entries in an isolated preview. No personal clipboard history was accessed.*
+*Search on the left, full-text preview on the right. All text shown is fictional; no personal clipboard history is included.*
 
 ## Install
 
@@ -86,7 +86,7 @@ brew upgrade --cask SertacOnal/tap/kclip
 open /Applications/kclip.app
 ```
 
-Use this route if you prefer Terminal, or have an older build whose Settings update action tries to open Terminal. In-app updating is available from 0.1.3; initialization strictly on button press is available from 0.1.4.
+Use this route if you prefer Terminal, or have an older build whose Settings update action tries to open Terminal.
 
 In-app updates replace the app but do not rewrite Homebrew's receipt, so its recorded version can lag behind **Settings → Updates**. A later Homebrew upgrade may reinstall the current release. Avoid running both update methods simultaneously.
 
@@ -100,15 +100,13 @@ If the app differs from the current cask, adoption may refuse. Continue using in
 
 ## Privacy and network access
 
-Each macOS account creates its own random 256-bit key in its local, non-synchronizing login Keychain. CryptoKit AES-256-GCM encrypts the saved history. The publisher's signing keys are separate from your history key. macOS may request Keychain approval; permission behavior can change if an app's signing identity changes.
+Your saved history is encrypted on this Mac. Each macOS account has its own encryption key stored in the local login Keychain; that key is not synced to other devices. kclip does not collect your login password. macOS may occasionally ask you to approve Keychain access.
 
-From 0.1.5, replaying a history entry uses macOS’s current-device-only clipboard option and a transient marker. This limits Universal Clipboard sharing and discourages retention by cooperative clipboard managers; it does not hide text from every app on the same Mac.
+When you paste an entry from history, kclip asks macOS to keep it on the current device and asks compatible clipboard managers not to save it again. Other apps on the same Mac may still be able to read the system clipboard.
 
-The clipboard GUI has App Sandbox enabled without network entitlements. Its direct-paste helper denies network and history-container access and receives no clipboard text or vault key over XPC.
+kclip does not start update connections when you launch it, open Settings or select Updates. Only **Check for Updates…** starts a check with GitHub. Downloading and installing also require your choice. Your clipboard entries and history key are not passed to the updater; GitHub receives ordinary connection information, such as your IP address and application version.
 
-The update controller is created only after **Check for Updates…** is clicked. Launching kclip, opening Settings, or selecting Updates does not initialize it. A separate Sparkle downloader fetches the signed feed from GitHub; installation also requires your choice. System-profile sending is disabled, and kclip does not pass clipboard entries or keys to the updater. GitHub receives normal connection metadata and an app/Sparkle-version User-Agent.
-
-Both the feed and update archive carry Sparkle signatures; the app is also Developer ID signed and notarized. Sparkle's bundled services are publisher-signed but not sandbox-restricted: this is not a guarantee that every subprocess is network-isolated. See [SECURITY.md](SECURITY.md) for the trust model and limitations, and the [manual update audit](docs/test-reports/2026-12-29-manual-update.md) for observed behavior and what the test cannot prove.
+Updates are signed and verified, and published apps are Apple notarized. A separate updater has network and installation access, so these protections are not a guarantee against every security risk. See [security and privacy details](SECURITY.md) for limitations and how to report a concern.
 
 ## Troubleshooting
 
@@ -116,18 +114,6 @@ Both the feed and update archive carry Sparkle signatures; the app is also Devel
 - **⌘⇧V opens another app:** use the takeover button in General, release an exclusive competing shortcut, or choose a different shortcut.
 - **Nothing new appears:** check recording is on, the source app is not excluded, and no save-error message is displayed. Content copied while paused is intentionally skipped.
 - **Update check fails:** check connectivity and retry explicitly, or use Homebrew/the latest release ZIP. No background retry is needed to keep using local history.
-
-## Test reports
-
-[The test report index](docs/test-reports/README.md) separates current results from historical investigations:
-
-- **88 core checks**, **17 release/packaging tests**, and signed XPC/replay diagnostics passed for the 0.1.5 security changes.
-- [Security fix verification](docs/test-reports/2026-12-29-security-fixes.md): clean bundles, strict XPC identities and device-local replay.
-- Signed/notarized installation, Homebrew upgrades and a real in-app download/install/relaunch were exercised.
-- [Restart and Settings navigation](docs/test-reports/2026-12-29-offline-startup.md): no connections observed before clicking Check for Updates.
-- [Manual update audit](docs/test-reports/2026-12-29-manual-update.md): GitHub/CDN traffic, empty request bodies, and a review of clipboard-to-updater data flow.
-
-These are scoped test results, not a security certification. Separate fresh-account/reboot tests and older-macOS device coverage remain outstanding. [The historical verification journal](docs/verification.md) retains earlier failures and their corrections.
 
 ## Uninstall
 
