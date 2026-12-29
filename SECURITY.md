@@ -6,7 +6,7 @@ CryptoKit AES.GCM, 256 bit SecRandomCopyBytes anahtarı, her yazmada taze nonce 
 
 Çalışma zamanı dosyası sandbox’ın Application Support/kclip/history.kcv konumundadır (normal kurulumda `~/Library/Containers/local.kclip/Data/Library/Application Support/kclip/history.kcv`). Kaynak deposuna yazılmaz. Pano metnini içeren açık metin geçici dosya veya log üretilmez. Dosya uzunluğu, dosya sistemi zamanları ve uygulama ayarları şifreli değildir.
 
-Kullanıcının onayladığı yerel backend **klasik login Keychain**: `local.kclip.history.v1` servisi, `vault-key` hesabı, yalnızca oluşturucu imzalı uygulamanın güvenildiği ACL, senkronizasyon kapalı. Giriş parolasından uygulama içinde anahtar türetilmez. Keychain’i açma/yetkilendirme macOS’a bırakılır. “Her uygulama erişebilir” ACL’si verilmez. Kod imzası değişen build için işletim sistemi izin isteyebilir; bu izin otomatik verilmez veya atlanmaz.
+Kullanıcının onayladığı yerel backend **klasik login Keychain** (bu Mac’te varsayılan Keychain’in login olduğu doğrulandı): `local.kclip.history.v1` servisi, `vault-key` hesabı, yalnızca oluşturucu imzalı uygulamanın güvenildiği ACL, senkronizasyon kapalı. Giriş parolasından uygulama içinde anahtar türetilmez. Keychain’i açma/yetkilendirme macOS’a bırakılır. “Her uygulama erişebilir” ACL’si verilmez. Kod imzası değişen build için işletim sistemi izin isteyebilir; bu izin otomatik verilmez veya atlanmaz.
 
 Bu backend, ThisDeviceOnly/Secure Enclave cihaz bağı sağlamaz. Şifreli geçmiş dosyasının **tek başına** çalınması okumaya yetmez; Keychain ve onu açma olanağının birlikte ele geçirilmesi ayrı bir tehdittir. Data Protection Keychain’e ileride geçiş, uygun Apple imzası/provisioning ve açık veri göçü gerektirir; sessiz backend değişimi yoktur.
 
@@ -33,3 +33,5 @@ Açık kullanıcı oturumunu/işletim sistemini ele geçiren kötü amaçlı yaz
 `diagnostics.sh`: gerçek Apple Security/CryptoKit API’leriyle sentetik sandbox kasası, özel isimli pano ile hassas işaret/duraklatma, hotkey çakışması ve sandbox’ın giden soketi reddetmesi. Üretim Keychain öğesine ve gerçek genel panoya dokunmaz.
 
 Gerçek ekran kilidi, uyku ve yeniden giriş testi kullanıcı oturumunu keser; yapılmadığı sürece doğrulandı diye raporlanmaz. Keychain ACL güncelleme izinleri ve otomatik oturum başlangıcı dağıtım konumuyla birlikte kullanıcı tarafından doğrulanmalıdır.
+
+Keychain API bu sürümde macOS’un varsayılan klasik Keychain yapılandırmasını izler. Varsayılanı elle farklı kasaya değiştirilmiş başka bir Mac’te bunun oturum açılışıyla otomatik açılacağı varsayılmamalıdır.

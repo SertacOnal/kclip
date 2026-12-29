@@ -14,7 +14,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private var eventMonitor: Any?
     private(set) var isRecording=false
     var onShortcut: ((Shortcut)throws->Void)?
-    var onPreferences: (()->Void)?
+    var onPreferences: (()->Bool)?
     var onReset: (()->Void)?
     init() {
         let window=NSWindow(contentRect:NSRect(x:0,y:0,width:580,height:620),styleMask:[.titled,.closable],backing:.buffered,defer:false)
@@ -75,7 +75,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         prefs.count=Int(count.titleOfSelectedItem ?? "100") ?? 100
         prefs.days=Int(days.titleOfSelectedItem ?? "7") ?? 7
         prefs.exclusions=Set(excluded.string.components(separatedBy:.newlines).map { $0.trimmingCharacters(in:.whitespacesAndNewlines) }.filter { !$0.isEmpty })
-        onPreferences?();message.stringValue="Geçmiş ayarları kaydedildi."
+        let applied=onPreferences?() ?? true
+        message.stringValue=applied ? "Geçmiş ayarları kaydedildi." : "Ayarlar kaydedildi; eski kayıtlar temizlenemedi. Ana penceredeki hatayı kontrol edin."
     }
     @objc private func loginChanged() {
         do {

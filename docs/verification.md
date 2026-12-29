@@ -2,7 +2,7 @@
 
 Ortam: Apple Silicon, macOS 27.2.1, Swift 6.4.2 Command Line Tools. Tam Xcode/XCTest ve Apple code-signing identity kurulu değil.
 
-- Çekirdek: 59 bağımsız kontrol geçti. Hesaplama, limitler, seçimli silme, şifreli dosya, yanlış anahtar/kurcalama, eksik anahtar, güvenli olmayan yol ve hata sırasında orijinal dosyanın korunması.
+- Çekirdek: 74 bağımsız kontrol geçti. Hesaplama, limitler, seçimli silme, şifreli dosya, yanlış anahtar/kurcalama, eksik anahtar, güvenli olmayan yol ve hata sırasında orijinal dosyanın korunması.
 - Ayrı sandbox diagnostic uygulaması: login Keychain anahtar oluşturma/yeniden okuma, sentetik kasa roundtrip, özel isimli pano ile yakalama ve hassas işaret/duraklatma, gerçek hotkey çakışmasında eski kayıt korunması, ağ bağlantısının EPERM/EACCES ile reddi — geçti.
 - Keychain diagnostic öğeleri ve sentetik dosyalar test sonunda kaldırılır. Genel sistem panosu testte okunmaz veya değiştirilmez.
 - Gerçek AppKit UI: ilk açılışta izleme kapalı, arama/hesap kutusunda `125*1,20 → 150`, Ayarlar, kısayol kaydı başlangıcı ve Escape ile iptal — gözlendi.
@@ -16,3 +16,11 @@ Kullanıcı oturumunu kesmemek için gerçek ekran kilidi, uyku/uyanma ve logout
 ## Kararlar
 
 Kullanıcı bu Mac’te uygun Apple imzası olmadığı için klasik login Keychain kullanımını açıkça onayladı. Data Protection Keychain’in cihaz bağı özellikleri vaat edilmiyor. XCTest eksikliğinde dış paket yüklemek yerine Swift executable test runner kullanıldı. SwiftPM native build engine şu toolchain’de deprecation uyarısı verir; build/test başarılıdır. Klasik Keychain ACL API’leri Apple tarafından legacy/deprecated olarak işaretlidir; tercih edilen yerel backend için bilinçli kullanımdır.
+
+## Bağımsız inceleme sonrası
+
+Salt okunur bağımsız inceleme üç önemli bulgu verdi. Bildirim gelmeden oturum kaybı ve gerçek disk yazma hatasının başarılı okumayla gizlenmesi için önce başarısız olan regresyonlar eklendi (74 kontrol içinde 6 hata), ardından düzeltildi (74/74). Session guard izleme kapalıyken de görünür kayıtları temizliyor; başarısız yazım uyarısı açık yeniden deneme ve başarılı yazım olmadan kalkmıyor. Standart uygulama/düzen/pencere menüsü eklendi; Command-W’nin ilk sürümde işlemediği canlı UI’da gözlendi. Son UI doğrulaması aşağıda kaydedilecek.
+
+Ek düzeltmeler: Enter yalnızca arama/tablo gezinmesinde kopyalama yapar; ayarlar kayıt temizleme hatasını başarı gibi göstermez. Bu Mac’in varsayılan klasik Keychain yolu `security default-keychain -d user` ile login.keychain-db olarak doğrulandı. Farklı default Keychain kullanan makinelerde seçilen depo değişebilir; bu ortam değişikliği burada test edilmedi.
+
+Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile arama metnini değiştirme, Command-W ile Ayarlar penceresini kapatma ve Command-Q ile çıkış doğrulandı. Carbon kısayol kaydı ve çakışma testleri geçti; otomasyonla başka uygulamadan gönderilen Option-Space pencere açılışı gözlenemedi (native otomasyon pencere hedefi zaman aşımına uğradı). Fiziksel global kısayol tetikleme kullanıcı tarafından ayrıca denenmeli; menü çubuğu ve uygulamayı yeniden açma alternatifleri vardır.

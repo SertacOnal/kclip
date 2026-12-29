@@ -8,6 +8,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     private let copyResult=NSButton()
     private let empty=NSTextField(wrappingLabelWithString:"")
     private let remove=NSButton(title:"Seçileni sil",target:nil,action:nil)
+    private let retry=NSButton(title:"Yeniden dene",target:nil,action:nil)
     private let clear=NSButton(title:"Tümünü sil",target:nil,action:nil)
     private let start=NSButton(title:"İzlemeyi başlat",target:nil,action:nil)
     private var entries: [HistoryEntry]=[]
@@ -17,6 +18,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     var onCopy: ((String)->Void)?
     var onDelete: ((Set<UUID>)->Void)?
     var onClear: (()->Void)?
+    var onRetry: (()->Void)?
     var onStart: (()->Void)?
     var onSettings: (()->Void)?
     var onClose: (()->Void)?
@@ -49,7 +51,8 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         remove.target=self;remove.action=#selector(deleteSelected);remove.bezelStyle = .rounded
         clear.target=self;clear.action=#selector(clearPressed);clear.bezelStyle = .rounded
         start.target=self;start.action=#selector(startPressed);start.bezelStyle = .rounded
-        let footer=NSStackView(views:[remove,clear,NSView(),start]);footer.orientation = .horizontal
+        retry.target=self;retry.action=#selector(retryPressed);retry.bezelStyle = .rounded;retry.isHidden=true
+        let footer=NSStackView(views:[remove,clear,retry,NSView(),start]);footer.orientation = .horizontal
         let hint=NSTextField(labelWithString:"↑↓ seç  ·  Enter kopyala  ·  ⌘V yapıştır  ·  ⌘/Shift ile çoklu seç")
         hint.font = .systemFont(ofSize:11);hint.textColor = .tertiaryLabelColor
         let stack=NSStackView(views:[heading,subtitle,search,copyResult,scroll,empty,status,footer,hint])
@@ -63,6 +66,9 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         keyMonitor=NSEvent.addLocalMonitorForEvents(matching:.keyDown) { [weak self] event in
             guard let self,self.window?.isKeyWindow==true else { return event }
             if event.keyCode==53 { self.close();return nil }
+            let responder=self.window?.firstResponder
+            let navigating = responder === self.table || responder === self.search || responder === self.search.currentEditor()
+            guard navigating else { return event }
             if event.keyCode==36 || event.keyCode==76 { self.copyCurrent();return nil }
             if event.keyCode==125 || event.keyCode==126 {
                 if !event.modifierFlags.contains(.shift) && !event.modifierFlags.contains(.command) {
@@ -74,9 +80,9 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     }
     required init?(coder:NSCoder) { fatalError("not implemented") }
     func present() { window?.center();showWindow(nil);NSApp.activate(ignoringOtherApps:true);window?.makeKeyAndOrderFront(nil);window?.makeFirstResponder(search) }
-    func update(entries: [HistoryEntry],message:String,tracking:Bool,readable:Bool) {
+    func update(entries: [HistoryEntry],message:String,tracking:Bool,readable:Bool,failed:Bool) {
         let selected=Set(table.selectedRowIndexes.compactMap { visible.indices.contains($0) ? visible[$0].id : nil })
-        self.entries=entries;status.stringValue=message
+        self.entries=entries;status.stringValue=message;retry.isHidden = !failed
         start.title=tracking ? "İzlemeyi duraklat" : "İzlemeyi başlat"
         clear.isEnabled=readable && !entries.isEmpty
         refresh(selected:selected)
@@ -121,6 +127,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     @objc private func copySelected() { let row=table.selectedRow;guard visible.indices.contains(row) else { return };onCopy?(visible[row].text) }
     @objc private func deleteSelected() { let ids=Set(table.selectedRowIndexes.compactMap { visible.indices.contains($0) ? visible[$0].id : nil });onDelete?(ids) }
     @objc private func clearPressed() { onClear?() }
+    @objc private func retryPressed() { onRetry?() }
     @objc private func startPressed() { onStart?() }
     @objc private func settingsPressed() { onSettings?() }
     func windowWillClose(_ notification:Notification) { forget();onClose?() }
