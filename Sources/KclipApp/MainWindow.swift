@@ -54,7 +54,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         let col=NSTableColumn(identifier:NSUserInterfaceItemIdentifier("entry"));table.addTableColumn(col)
         table.headerView=nil;table.rowHeight=66;table.allowsMultipleSelection=true;table.backgroundColor=Brand.surface
         table.intercellSpacing=NSSize(width:0,height:2);table.selectionHighlightStyle = .regular
-        table.delegate=self;table.dataSource=self;table.target=self;table.doubleAction=#selector(copySelected)
+        table.delegate=self;table.dataSource=self;table.target=self;table.action=#selector(clickedEntry)
         table.setAccessibilityLabel("Clipboard history; use Command or Shift to select multiple items")
         let scroll=NSScrollView();scroll.documentView=table;scroll.hasVerticalScroller=true;scroll.drawsBackground=false
         detail.isEditable=false;detail.isSelectable=true;detail.drawsBackground=false
@@ -90,7 +90,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         for button in [remove,clear,start,retry] {button.bezelStyle = .rounded;button.controlSize = .small;button.font = .systemFont(ofSize:11)}
         start.contentTintColor=Brand.violet
         let footer=NSStackView(views:[remove,clear,retry,NSView(),start]);footer.orientation = .horizontal
-        let hint=label("↑ ↓  Navigate     ↵  Copy     ⌘V  Paste",11);hint.textColor = .secondaryLabelColor
+        let hint=label("↑ ↓  Navigate     ↵ / Click  Paste     ⌘ / ⇧ Click  Select",11);hint.textColor = .secondaryLabelColor
         let wordmark=label("kclip",12,.bold);wordmark.textColor=Brand.violet
         let bottom=NSStackView(views:[wordmark,NSView(),hint]);bottom.orientation = .horizontal
         let stack=NSStackView(views:[heading,divider(),section,content,divider(),status,footer,bottom])
@@ -106,7 +106,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
             let responder=self.window?.firstResponder
             let navigating = responder === self.table || responder === self.search || responder === self.search.currentEditor()
             guard navigating else { return event }
-            if event.keyCode==36 || event.keyCode==76 { self.copySelected();return nil }
+            if event.keyCode==36 || event.keyCode==76 { if !event.isARepeat { self.copySelected() };return nil }
             if event.keyCode==125 || event.keyCode==126 {
                 if !event.modifierFlags.contains(.shift) && !event.modifierFlags.contains(.command) {
                     self.moveSelection(event.keyCode==125 ? 1 : -1);return nil
@@ -162,6 +162,12 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     private func moveSelection(_ delta:Int) {
         guard !visible.isEmpty else { return }
         let row=min(visible.count-1,max(0,table.selectedRow+delta));table.selectRowIndexes(IndexSet(integer:row),byExtendingSelection:false);table.scrollRowToVisible(row)
+    }
+    @objc private func clickedEntry() {
+        guard let event=NSApp.currentEvent,event.type == .leftMouseUp || event.type == .leftMouseDown,
+              event.modifierFlags.intersection([.command,.shift,.control,.option]).isEmpty,
+              table.clickedRow >= 0,table.selectedRowIndexes.count == 1 else {return}
+        copySelected()
     }
     @objc private func copySelected() { let row=table.selectedRow;guard visible.indices.contains(row) else { return };onCopy?(visible[row].text) }
     @objc private func deleteSelected() { let ids=Set(table.selectedRowIndexes.compactMap { visible.indices.contains($0) ? visible[$0].id : nil });onDelete?(ids) }

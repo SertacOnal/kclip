@@ -5,6 +5,8 @@ import KclipPlatform
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let prefs=Preferences()
+    private let directPaste=DirectPaste()
+    private var pasteSelection=UUID()
     private let recording=RecordingSchedule()
     private var recordingTimer:Timer?
     private let keys=KeychainKey(service:(Bundle.main.bundleIdentifier ?? "local.kclip") + ".history.v1")
@@ -122,7 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     private func lock() { session.suspend() }
     private func clearVisibleSession() {
-        keyInteraction=false;mainWindow?.forget();mainWindow?.close();settings?.close();monitor.reset()
+        pasteSelection=UUID();directPaste.cancel();keyInteraction=false;mainWindow?.forget();mainWindow?.close();settings?.close();monitor.reset()
     }
     private func resumeSession() {
         session.resume(available:userSessionAvailable());monitor.reset();checkRecordingDeadline();scheduleRecordingDeadline()
@@ -131,6 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func showMain() {
         session.resume(available:userSessionAvailable())
         guard session.check(available:userSessionAvailable()) else { return }
+        pasteSelection=UUID();directPaste.cancel();directPaste.rememberDestination()
         keyInteraction=true
         mainWindow.present()
         refresh()
@@ -216,8 +219,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     private func copy(_ text:String) {
         guard session.check(available:userSessionAvailable()) else { return }
-        let board=NSPasteboard.general;board.clearContents();board.setString(text,forType:.string)
-        monitor.reset();mainWindow.close()
+        pasteSelection=UUID();let selection=pasteSelection;directPaste.cancel()
+        let board=NSPasteboard.general;board.clearContents()
+        guard board.setString(text,forType:.string) else {return}
+        let change=board.changeCount;monitor.reset()
+        directPaste.checkPermission(request:false) { [weak self] allowed,helperError in
+            guard let self,self.pasteSelection == selection,self.mainWindow.window?.isVisible == true,self.session.check(available:self.userSessionAvailable()),board.changeCount == change else {return}
+            guard allowed else {
+                let alert=NSAlert();alert.messageText="Enable direct paste"
+                alert.informativeText=helperError ?? "The text is copied. Direct paste needs Accessibility access for kclip (or kclip Paste) in System Settings → Privacy & Security → Accessibility. After enabling it, select the item again."
+                alert.addButton(withTitle:"Open Accessibility Settings");alert.addButton(withTitle:"Copy only")
+                if alert.runModal() == .alertFirstButtonReturn {self.enableDirectPaste()}
+                return
+            }
+            self.mainWindow.close()
+            self.directPaste.paste(changeCount:change) { [weak self] error in
+                guard let self,let error,self.session.check(available:self.userSessionAvailable()) else {return}
+                let alert=NSAlert();alert.messageText="Text copied; automatic paste stopped";alert.informativeText=error;alert.addButton(withTitle:"OK");alert.runModal()
+            }
+        }
+    }
+    private func enableDirectPaste() {
+        directPaste.checkPermission(request:true) { allowed,error in
+            if let error {let alert=NSAlert();alert.messageText="Direct paste is unavailable";alert.informativeText=error;alert.runModal();return}
+            if !allowed,let url=URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {NSWorkspace.shared.open(url)}
+        }
     }
     @objc private func clearHistory() {
         guard session.check(available:userSessionAvailable()) else { return }
@@ -236,6 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if self.recording.isRecording() || FileManager.default.fileExists(atPath:self.vaultURL.path) { return self.perform { _ = try self.repository.read() } }
                 return true
             }
+            controller.onDirectPastePermission={ [weak self] in self?.enableDirectPaste() }
             controller.onRecordingControl={ [weak self] anchor in self?.showRecordingMenu(anchor) }
             controller.updateRecording(recordingSummary)
             controller.onReset={ [weak self] in self?.resetVault() }

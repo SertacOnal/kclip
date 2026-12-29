@@ -37,3 +37,11 @@ Gerçek ekran kilidi, uyku ve yeniden giriş testi kullanıcı oturumunu keser; 
 Keychain API bu sürümde macOS’un varsayılan klasik Keychain yapılandırmasını izler. Varsayılanı elle farklı kasaya değiştirilmiş başka bir Mac’te bunun oturum açılışıyla otomatik açılacağı varsayılmamalıdır.
 
 Kayıt kullanıcı isteğiyle varsayılan açık hale getirilmiştir. Süreli duraklatma bitince pano değişim sayacı sıfırlanır; duraklatma sırasında biriken içerik yakalanmaz. Elle kapatma tercihi süre sonu tarafından geçersiz kılınmaz. Oturum kilidi ve kalıcı kayıt hataları, süre dolsa bile kaydı engellemeye devam eder.
+
+## Doğrudan yapıştırma yardımcısı
+
+Ana uygulamanın App Sandbox ve ağ yasağı korunur. Otomatik yapıştırma, paket içindeki `local.kclip.paste` XPC yardımcısında gerçekleşir. Bu yardımcı App Sandbox içinde çalışmaz; başlangıçta ayrı bir Seatbelt profili uygulayarak tüm ağ erişimini ve `~/Library/Containers/local.kclip` içindeki dosyalara okuma/yazmayı yasaklar. Profil uygulanamazsa kapanır. Bu API eskimiş olduğundan farklı macOS sürümlerinde yeniden doğrulanmalıdır.
+
+Yardımcı sadece aynı uygulama paketinden gelen, kod imzası doğrulanan XPC istemcisini kabul eder. Mesajlarda metin/anahtar yoktur; hedef PID ve pano değişim sayacı aktarılır. Yardımcı pano metnini okumaz; yalnızca kullanıcı seçiminden sonra önceki uygulamayı öne getirip Cmd-V gönderir. macOS Erişilebilirlik izni gerekir ve kullanıcı tarafından verilir. Bu izin işletim sistemi düzeyinde geniş uygulama kontrolü yetkisidir; yardımcıda klavye dinleme veya keylogger yoktur.
+
+Kilitli oturum, kaybolan hedef, değişen ön plan uygulaması/pano, basılı kısayol tuşları ve zaman aşımı durumları kontrol edilir. Başka bir uygulamaya odağın geçmesi yapıştırmayı iptal eder. Cmd-V gönderilmesi hedef uygulamanın metni kabul ettiğini doğrulamaz; hedefin davranışı uygulamaya bağlıdır. Terminal gibi uygulamalar yapıştırılan metni kendi kurallarıyla işleyebilir. Yardımcı Enter göndermez.

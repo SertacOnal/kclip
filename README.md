@@ -19,7 +19,7 @@ Kayıt **varsayılan olarak açıktır**; yalnızca yeni kopyalanan metinler kay
 
 - Menü çubuğundaki pano simgesinden açın. Başlangıç kısayolu `⌘⇧V`; **Settings → General → Clipboard shortcut → Change** ile kendi tuş kombinasyonunuzu kaydedin. **Use ⌘⇧V & take over** varsayılanı geri yükler ve macOS exclusive kayıt ile paylaşılan kısayolların önüne geçer. Başka bir uygulama exclusive kayıt tutuyorsa işlem hata verir ve önceki kısayol korunur. Bu sürüme ilk geçişte eski kısayol ⌘⇧V olur; daha sonraki özel seçimler korunur.
 - Arama kutusu yalnızca pano geçmişini filtreler.
-- Oklarla kayıt seçin, Enter veya çift tıklamayla kopyalayın; hedef uygulamada `⌘V` ile yapıştırın. Otomatik yapıştırma ve Accessibility izni yoktur.
+- Oklarla kayıt seçip Enter’a basın veya bir kayda tek tıklayın: kclip, önceki uygulamayı öne getirip Cmd-V gönderir. İlk kullanımda **Settings → Privacy → Enable direct paste** üzerinden macOS Erişilebilirlik izni gerekir. İzin yoksa metin panoya kopyalanır ve izin açıklaması gösterilir. Command/Shift ile tıklama yalnızca çoklu seçim yapar. Odak/pano değişirse doğrudan yapıştırma iptal edilir.
 - Command/Shift ile birden fazla satır seçip **Seçileni sil** kullanın. **Tümünü sil** ayrıca onay ister. Silme şifreli dosyaya da uygulanır.
 - Varsayılan: 100 kayıt / 7 gün. Ayarlardan 50–1000 kayıt ve 1–90 gün seçilebilir. Her kayıt en fazla 64 KiB, toplam metin en fazla 4 MiB olur. Eski kayıtlar yeni kopyalama, açma veya açık oturumdaki periyodik bakımda temizlenir.
 - Uygulama hariç tutma listesi bundle ID kullanır. Ön plandaki uygulama kaynak tahminidir; kesin kaynak tespiti değildir. Parola yöneticileri için varsayılan dışlamalar ve hassas pano işaretleri kullanılır.

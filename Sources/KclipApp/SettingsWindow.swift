@@ -19,9 +19,10 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private(set) var isRecording=false
     var onShortcut: ((Shortcut)throws->Void)?
     var onPreferences: (()->Bool)?
+    var onDirectPastePermission:(()->Void)?
     var onReset: (()->Void)?
     init() {
-        let window=NSWindow(contentRect:NSRect(x:0,y:0,width:840,height:700),styleMask:[.titled,.closable],backing:.buffered,defer:false)
+        let window=NSWindow(contentRect:NSRect(x:0,y:0,width:840,height:760),styleMask:[.titled,.closable],backing:.buffered,defer:false)
         window.appearance=NSAppearance(named:.darkAqua);window.backgroundColor=Brand.surface
         window.title="kclip Settings";window.titlebarAppearsTransparent=true;window.isReleasedWhenClosed=false
         super.init(window:window);window.delegate=self
@@ -82,7 +83,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             heading("General","Make kclip part of your everyday workflow."),
             card([banner],tinted:true),
             card([row("Startup",login),row("Recording",recordingControl),row("Clipboard shortcut",record),takeoverRow,text("Takes priority over shared shortcuts while kclip is running. If another app reserves the shortcut exclusively, release it there first. You can choose a different shortcut above.",11,.regular,true)]),
-            card([text("Ready when you are",13,.semibold),text("Use your shortcut to open kclip from any app. Search your history, then press Return to copy the selected entry.",12,.regular,true)]),
+            card([text("Ready when you are",13,.semibold),text("Use your shortcut to open kclip from any app. Search your history, then press Return or click an entry to paste into your previous app.",12,.regular,true)]),
             text("Startup and shortcut changes are saved automatically.",11,.regular,true)
         ],spacing:18)
 
@@ -105,8 +106,11 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         ],spacing:16)
         let reset=NSButton(title:"Reset vault…",target:self,action:#selector(resetVault));reset.bezelStyle = .rounded;reset.contentTintColor = .systemRed
         let resetRow=NSStackView(views:[text("Locked or damaged vault?",13,.medium),NSView(),reset]);resetRow.orientation = .horizontal
+        let pasteAccess=NSButton(title:"Enable direct paste…",target:self,action:#selector(directPastePermission))
+        pasteAccess.bezelStyle = .rounded
         let privacy=vertical([
             heading("Privacy","Stored on your Mac. Under your control."),
+            card([pasteAccess,text("Direct paste requires Accessibility access. The helper only sends Command-V after you select an entry; it has no network access. Your history remains in the sandboxed app.",11,.regular,true)]),
             card([text("Encrypted & local",15,.semibold),text("History is encrypted with AES-256-GCM. The key is stored in your login Keychain. No cloud, analytics or network access.",12,.regular,true)],tinted:true),
             card([text("Your login Keychain",13,.semibold),text("This local build has no hardware device binding. macOS may ask for permission again after an update.",12,.regular,true),text("Sensitive content",13,.semibold),text("Content marked as sensitive is skipped. The source is inferred from the frontmost app; not all secrets can be detected. Pause recording when needed.",12,.regular,true)]),
             card([resetRow,text("For a lost key or a damaged vault. Resetting permanently deletes the vault and its key. You will be asked to confirm.",11,.regular,true)])
@@ -172,6 +176,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             else { message.stringValue="Launch at login setting updated." }
         } catch { login.state=SMAppService.mainApp.status == .enabled ? .on : .off;message.stringValue="Could not update launch at login: \(error.localizedDescription)" }
     }
+    @objc private func directPastePermission() { onDirectPastePermission?() }
     @objc private func resetVault() { onReset?() }
     func windowWillClose(_ notification:Notification) { finishRecording() }
     deinit { if let eventMonitor { NSEvent.removeMonitor(eventMonitor) } }

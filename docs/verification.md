@@ -67,3 +67,11 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - 88 core checks passed, including all pause durations, exact expiry boundaries, restart persistence, manual-off precedence, early resume, and locked/error states. Sandboxed diagnostics passed, including an isolated named-pasteboard pause/resume boundary test with synthetic data.
 - Native UI verified Recording on after upgrade, menu options, Pause for 5 minutes, manual off, and Resume. Final observed state: Recording on. Existing launch-at-login setting remained enabled. No real clipboard content was requested for verification.
 - Release build and strict installed-app signature verification passed.
+
+## 2026-12-29 — Direct paste (Accessibility setup pending)
+
+- Enter and plain single click now request paste into the application remembered before opening kclip. Command/Shift click retains multi-selection. Synthetic UI harness verified Enter, one plain click, and no action for Command-click; no real clipboard content was used in the harness.
+- Added an embedded XPC paste helper. Main app remains App Sandbox enabled. Helper uses a mandatory fail-closed Seatbelt profile denying network and production vault-container read/write; diagnostic socket and open checks both returned permission denial. The profile uses deprecated sandbox_init and must be retested on future macOS releases.
+- Authenticated XPC connection from sandboxed diagnostics succeeded. Invalid paste requests failed closed. Existing 88 core checks and all diagnostics passed.
+- Helper requires Accessibility, checks session availability, target identity/frontmost app, clipboard change count and released modifiers, then sends only Cmd-V. It never receives clipboard text over XPC. Cancellation and timeout prevent pending work; clipboard-only fallback explains missing permission.
+- Installed release and nested signatures verified. No real cross-application paste is claimed verified yet: user Accessibility authorization and an end-to-end synthetic document test remain pending.

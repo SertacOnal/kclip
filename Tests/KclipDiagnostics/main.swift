@@ -2,6 +2,7 @@ import Foundation
 import CryptoKit
 import KclipCore
 import KclipPlatform
+import KclipPasteProtocol
 import Darwin
 import AppKit
 import Carbon
@@ -48,6 +49,22 @@ do {
     monitor.active={false}
     print("PASS: timed pause resumes without capturing paused clipboard content")
     _ = NSApplication.shared
+    let connection=NSXPCConnection(serviceName:"local.kclip.paste")
+    connection.remoteObjectInterface=NSXPCInterface(with:PasteServiceProtocol.self);connection.resume()
+    var helperResponded=false
+    var helperFailed=false
+    let proxy=connection.remoteObjectProxyWithErrorHandler {_ in helperFailed=true} as? PasteServiceProtocol
+    proxy?.permission(request:false) {_ in helperResponded=true}
+    let until=Date().addingTimeInterval(5)
+    while !helperResponded && !helperFailed && Date() < until {RunLoop.current.run(until:Date().addingTimeInterval(0.05))}
+    var invalidPasteRejected=false
+    proxy?.paste(targetPID:-1,clipboardChange:-1) {success,_ in invalidPasteRejected = !success}
+    let invalidUntil=Date().addingTimeInterval(3)
+    while !invalidPasteRejected && Date() < invalidUntil {RunLoop.current.run(until:Date().addingTimeInterval(0.05))}
+    connection.invalidate()
+    guard invalidPasteRejected else {print("FAIL: invalid paste request did not fail closed");exit(1)}
+    guard helperResponded && !helperFailed else {print("FAIL: sandbox-to-paste-helper XPC connection");exit(1)}
+    print("PASS: sandboxed app connects to authenticated paste helper without requesting access")
     let first=HotKey(),second=HotKey()
     let a=Shortcut(code:UInt32(kVK_F19),modifiers:UInt32(controlKey|optionKey|shiftKey),label:"test A")
     let b=Shortcut(code:UInt32(kVK_F18),modifiers:UInt32(controlKey|optionKey|shiftKey),label:"test B")
