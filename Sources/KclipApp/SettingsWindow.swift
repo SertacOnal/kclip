@@ -5,6 +5,8 @@ import KclipPlatform
 
 final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let prefs=Preferences()
+    private let recordingControl=NSButton(title:"Recording on ▾",target:nil,action:nil)
+    var onRecordingControl:((NSView)->Void)?
     private let record=NSButton(title:"",target:nil,action:nil)
     private let message=NSTextField(wrappingLabelWithString:"")
     private let count=NSPopUpButton()
@@ -19,7 +21,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     var onPreferences: (()->Bool)?
     var onReset: (()->Void)?
     init() {
-        let window=NSWindow(contentRect:NSRect(x:0,y:0,width:840,height:640),styleMask:[.titled,.closable],backing:.buffered,defer:false)
+        let window=NSWindow(contentRect:NSRect(x:0,y:0,width:840,height:700),styleMask:[.titled,.closable],backing:.buffered,defer:false)
         window.appearance=NSAppearance(named:.darkAqua);window.backgroundColor=Brand.surface
         window.title="kclip Settings";window.titlebarAppearsTransparent=true;window.isReleasedWhenClosed=false
         super.init(window:window);window.delegate=self
@@ -74,10 +76,12 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let takeover=NSButton(title:"Use ⌘⇧V & take over",target:self,action:#selector(useDefaultShortcut))
         takeover.bezelStyle = .rounded;takeover.contentTintColor=Brand.violet
         let takeoverRow=NSStackView(views:[NSView(),takeover]);takeoverRow.orientation = .horizontal
+        recordingControl.bezelStyle = .rounded;recordingControl.target=self;recordingControl.action=#selector(recordingPressed)
+        recordingControl.setAccessibilityLabel("Recording controls")
         let general=vertical([
             heading("General","Make kclip part of your everyday workflow."),
             card([banner],tinted:true),
-            card([row("Startup",login),row("Clipboard shortcut",record),takeoverRow,text("Takes priority over shared shortcuts while kclip is running. If another app reserves the shortcut exclusively, release it there first. You can choose a different shortcut above.",11,.regular,true)]),
+            card([row("Startup",login),row("Recording",recordingControl),row("Clipboard shortcut",record),takeoverRow,text("Takes priority over shared shortcuts while kclip is running. If another app reserves the shortcut exclusively, release it there first. You can choose a different shortcut above.",11,.regular,true)]),
             card([text("Ready when you are",13,.semibold),text("Use your shortcut to open kclip from any app. Search your history, then press Return to copy the selected entry.",12,.regular,true)]),
             text("Startup and shortcut changes are saved automatically.",11,.regular,true)
         ],spacing:18)
@@ -127,6 +131,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             return nil
         }
     }
+    func updateRecording(_ summary:String) { recordingControl.title=String(summary.prefix(100)) + " ▾";recordingControl.toolTip=summary }
+    @objc private func recordingPressed() { onRecordingControl?(recordingControl) }
     func acceptShortcut(_ shortcut:Shortcut) {
         do {
             try onShortcut?(shortcut)

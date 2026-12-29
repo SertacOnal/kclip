@@ -32,6 +32,21 @@ do {
     monitor.active={ true };monitor.poll()
     guard captured.count==1 else { print("FAIL: sensitive/pause count=\(captured.count)");exit(1) }
     print("PASS: isolated pasteboard capture, sensitive exclusion and pause")
+    let scheduleSuite="kclip-diagnostics-schedule-"+UUID().uuidString
+    let scheduleDefaults=UserDefaults(suiteName:scheduleSuite)!
+    defer { scheduleDefaults.removePersistentDomain(forName:scheduleSuite) }
+    let schedule=RecordingSchedule(defaults:scheduleDefaults)
+    var clock=Date(timeIntervalSince1970:10000)
+    monitor.active={ if schedule.expire(at:clock) { monitor.reset() };return schedule.isRecording(at:clock) }
+    schedule.pause(for:300,now:clock)
+    board.clearContents();board.setString("SYNTHETIC_DURING_PAUSE",forType:.string);monitor.poll()
+    clock=clock.addingTimeInterval(301)
+    monitor.poll()
+    guard captured.count==1 else { throw VaultError.invalidFile }
+    board.clearContents();board.setString("SYNTHETIC_AFTER_RESUME",forType:.string);monitor.poll()
+    guard captured==["SYNTHETIC_CAPTURE","SYNTHETIC_AFTER_RESUME"] else { throw VaultError.invalidFile }
+    monitor.active={false}
+    print("PASS: timed pause resumes without capturing paused clipboard content")
     _ = NSApplication.shared
     let first=HotKey(),second=HotKey()
     let a=Shortcut(code:UInt32(kVK_F19),modifiers:UInt32(controlKey|optionKey|shiftKey),label:"test A")

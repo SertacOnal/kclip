@@ -21,7 +21,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     var onDelete: ((Set<UUID>)->Void)?
     var onClear: (()->Void)?
     var onRetry: (()->Void)?
-    var onStart: (()->Void)?
+    var onStart: ((NSView)->Void)?
     var onSettings: (()->Void)?
     var onClose: (()->Void)?
     init() {
@@ -120,7 +120,8 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     func update(entries: [HistoryEntry],message:String,tracking:Bool,readable:Bool,failed:Bool) {
         let selected=Set(table.selectedRowIndexes.compactMap { visible.indices.contains($0) ? visible[$0].id : nil })
         self.entries=entries;status.stringValue=message;retry.isHidden = !failed
-        start.title=tracking ? "Pause recording" : "Start recording"
+        start.title=failed ? "Recording blocked ▾" : (tracking ? "Recording on ▾" : "Recording paused ▾")
+        start.contentTintColor=tracking ? .systemGreen : .secondaryLabelColor
         clear.isEnabled=readable && !entries.isEmpty
         refresh(selected:selected)
     }
@@ -135,7 +136,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         else if !visible.isEmpty { table.selectRowIndexes(IndexSet(integer:0),byExtendingSelection:false) }
         emptyCard.isHidden = !visible.isEmpty
         countLabel.stringValue="HISTORY  ·  \(visible.count)"
-        empty.stringValue=entries.isEmpty ? "Your history is empty. Start recording, then copy some text.\nYour copied text stays encrypted on this Mac." : "No entries match your search."
+        empty.stringValue=entries.isEmpty ? "Your history is empty. Copy some text to get started.\nYour copied text stays encrypted on this Mac." : "No entries match your search."
         selectionChanged()
     }
     func numberOfRows(in tableView:NSTableView) -> Int { visible.count }
@@ -166,7 +167,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     @objc private func deleteSelected() { let ids=Set(table.selectedRowIndexes.compactMap { visible.indices.contains($0) ? visible[$0].id : nil });onDelete?(ids) }
     @objc private func clearPressed() { onClear?() }
     @objc private func retryPressed() { onRetry?() }
-    @objc private func startPressed() { onStart?() }
+    @objc private func startPressed() { onStart?(start) }
     @objc private func settingsPressed() { onSettings?() }
     func windowWillClose(_ notification:Notification) { forget();onClose?() }
     deinit { if let keyMonitor { NSEvent.removeMonitor(keyMonitor) } }

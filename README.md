@@ -13,7 +13,7 @@ open dist/kclip.app
 
 `dist/kclip.app` uygulamasını Applications klasörüne taşıyabilirsiniz. Otomatik başlatmayı etkinleştirmeden önce uygulamayı kalıcı konumuna yerleştirin. Yerel build ad-hoc imzalıdır; App Store/Developer ID dağıtımı veya notarization değildir. `KCLIP_SIGN_IDENTITY` ile kendi uygun imzanız kullanılabilir.
 
-İlk açılışta **izleme kapalıdır**. “İzlemeyi başlat” açıklamasını onaylayınca yalnızca bundan sonra kopyalanan metinler kaydedilir. macOS pano veya Keychain izni isteyebilir.
+Kayıt **varsayılan olarak açıktır**; yalnızca yeni kopyalanan metinler kaydedilir. Bu sürüme ilk geçişte önceki kapalı varsayılan açık duruma geçirilir. Sonrasında elle kapatma tercihi korunur. macOS pano veya Keychain izni isteyebilir.
 
 ## Kullanım
 
@@ -23,7 +23,7 @@ open dist/kclip.app
 - Command/Shift ile birden fazla satır seçip **Seçileni sil** kullanın. **Tümünü sil** ayrıca onay ister. Silme şifreli dosyaya da uygulanır.
 - Varsayılan: 100 kayıt / 7 gün. Ayarlardan 50–1000 kayıt ve 1–90 gün seçilebilir. Her kayıt en fazla 64 KiB, toplam metin en fazla 4 MiB olur. Eski kayıtlar yeni kopyalama, açma veya açık oturumdaki periyodik bakımda temizlenir.
 - Uygulama hariç tutma listesi bundle ID kullanır. Ön plandaki uygulama kaynak tahminidir; kesin kaynak tespiti değildir. Parola yöneticileri için varsayılan dışlamalar ve hassas pano işaretleri kullanılır.
-- Ayarlardan oturum açılışında başlatmayı etkinleştirebilir, menüden izlemeyi duraklatabilirsiniz.
+- **Settings → General → Recording**, ana pencere veya menü çubuğundan kaydı 5 dakika, 30 dakika veya 1 saat duraklatabilirsiniz. Süre dolunca otomatik devam eder; duraklatılırken kopyalanan metinler sonradan kaydedilmez. Duraklatma bitiş zamanı uygulama yeniden açılsa da korunur. **Turn off until I resume** elle açılana kadar kapatır; **Resume recording** hemen devam eder. Oturum açılışında başlatma ayarı General bölümündedir.
 
 ## Güvenlik
 

@@ -58,3 +58,12 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Toggle checks whether the main window is key, rather than merely visible, so a window behind another application is brought forward.
 - 56 remaining core checks passed (calculator cases removed, Command-Shift-V policy case added). Diagnostics passed, including default key mapping, same-key relabeling, conflict preservation, encrypted persistence, isolated clipboard capture and network sandbox denial. Release build and strict installed-app signature verification passed.
 - CUA-generated Command-Shift-V did not produce an observable foreground change; physical-key invocation remains unverified by automation. Registration and settings actions were verified independently.
+
+## 2026-12-29 — Recording on by default and timed pauses
+
+- Per user request, recording defaults on with a one-time migration from the former opt-in default. Later manual-off choices persist across relaunch.
+- Recording controls in the tray, main window and General settings offer Resume, 5 minutes, 30 minutes, 1 hour, and off until manually resumed. Persisted absolute deadlines survive restart; a deadline timer, clipboard poll and wake handling reconcile expiry.
+- Resume resets the clipboard change counter to skip content copied during the pause. Automatic expiry preserves session locks and sticky save failures. Explicit Resume can retry a blocked vault operation.
+- 88 core checks passed, including all pause durations, exact expiry boundaries, restart persistence, manual-off precedence, early resume, and locked/error states. Sandboxed diagnostics passed, including an isolated named-pasteboard pause/resume boundary test with synthetic data.
+- Native UI verified Recording on after upgrade, menu options, Pause for 5 minutes, manual off, and Resume. Final observed state: Recording on. Existing launch-at-login setting remained enabled. No real clipboard content was requested for verification.
+- Release build and strict installed-app signature verification passed.

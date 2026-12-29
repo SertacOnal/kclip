@@ -4,10 +4,6 @@ import KclipPlatform
 
 struct Preferences {
     private let defaults = UserDefaults.standard
-    var enabled: Bool {
-        get { defaults.bool(forKey:"captureEnabled") }
-        nonmutating set { defaults.set(newValue,forKey:"captureEnabled") }
-    }
     var shortcut: Shortcut {
         get {
             // Apply the requested clipboard-only default once; preserve later custom choices.

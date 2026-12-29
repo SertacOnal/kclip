@@ -29,9 +29,11 @@ Açık kullanıcı oturumunu/işletim sistemini ele geçiren kötü amaçlı yaz
 
 ## Doğrulama
 
-`verify.sh`: hesaplama sınırları, geçmiş kotası/silme, şifreli saklama, kurcalama/yanlış anahtar reddi ve kapalı pano yakalama kuralları.
+`verify.sh`: süreli duraklatma ve yeniden başlatmada tercih koruma, geçmiş kotası/silme, şifreli saklama, kurcalama/yanlış anahtar reddi ve kapalı pano yakalama kuralları.
 `diagnostics.sh`: gerçek Apple Security/CryptoKit API’leriyle sentetik sandbox kasası, özel isimli pano ile hassas işaret/duraklatma, hotkey çakışması ve sandbox’ın giden soketi reddetmesi. Üretim Keychain öğesine ve gerçek genel panoya dokunmaz.
 
 Gerçek ekran kilidi, uyku ve yeniden giriş testi kullanıcı oturumunu keser; yapılmadığı sürece doğrulandı diye raporlanmaz. Keychain ACL güncelleme izinleri ve otomatik oturum başlangıcı dağıtım konumuyla birlikte kullanıcı tarafından doğrulanmalıdır.
 
 Keychain API bu sürümde macOS’un varsayılan klasik Keychain yapılandırmasını izler. Varsayılanı elle farklı kasaya değiştirilmiş başka bir Mac’te bunun oturum açılışıyla otomatik açılacağı varsayılmamalıdır.
+
+Kayıt kullanıcı isteğiyle varsayılan açık hale getirilmiştir. Süreli duraklatma bitince pano değişim sayacı sıfırlanır; duraklatma sırasında biriken içerik yakalanmaz. Elle kapatma tercihi süre sonu tarafından geçersiz kılınmaz. Oturum kilidi ve kalıcı kayıt hataları, süre dolsa bile kaydı engellemeye devam eder.

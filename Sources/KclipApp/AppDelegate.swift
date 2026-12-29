@@ -5,6 +5,8 @@ import KclipPlatform
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let prefs=Preferences()
+    private let recording=RecordingSchedule()
+    private var recordingTimer:Timer?
     private let keys=KeychainKey(service:(Bundle.main.bundleIdentifier ?? "local.kclip") + ".history.v1")
     private let monitor=ClipboardMonitor()
     private let hotkey=HotKey()
@@ -37,7 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mainWindow.onDelete={ [weak self] ids in self?.perform { try self?.repository.delete(ids) } }
         mainWindow.onClear={ [weak self] in self?.clearHistory() }
         mainWindow.onRetry={ [weak self] in self?.retryCapture() }
-        mainWindow.onStart={ [weak self] in self?.toggleCapture() }
+        mainWindow.onStart={ [weak self] anchor in self?.showRecordingMenu(anchor) }
         mainWindow.onSettings={ [weak self] in self?.showSettings() }
         do { let shortcut=prefs.shortcut;try hotkey.replace(with:shortcut);prefs.shortcut=shortcut } catch { shortcutNotice=error.localizedDescription }
         hotkey.onPress={ [weak self] in
@@ -45,13 +47,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if self.settings?.isRecording == true,let shortcut=self.hotkey.current { self.settings?.acceptShortcut(shortcut);return }
             self.toggleWindow()
         }
-        monitor.active={ [weak self] in guard let self else { return false };return self.session.canCapture(enabled:self.prefs.enabled,available:self.userSessionAvailable()) }
+        monitor.active={ [weak self] in guard let self else { return false };self.checkRecordingDeadline();return self.session.canCapture(enabled:self.recording.isRecording(),available:self.userSessionAvailable()) }
         monitor.exclusions={ [weak self] in self?.prefs.exclusions ?? [] }
         monitor.onText={ [weak self] text,source in
             guard let self else { return }
             self.perform { try self.repository.add(HistoryEntry(text:text,source:source)) }
         }
         monitor.start()
+        scheduleRecordingDeadline()
         installSessionObservers()
         _ = session.check(available:userSessionAvailable())
         maintenance=Timer.scheduledTimer(withTimeInterval:60,repeats:true) { [weak self] _ in
@@ -68,7 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.toolTip="kclip · Encrypted clipboard history"
         let menu=NSMenu()
         let show=NSMenuItem(title:"Open kclip",action:#selector(showMain),keyEquivalent:"");show.target=self;menu.addItem(show)
-        pauseItem=NSMenuItem(title:"",action:#selector(toggleCapture),keyEquivalent:"");pauseItem.target=self;menu.addItem(pauseItem)
+        pauseItem=NSMenuItem(title:"",action:nil,keyEquivalent:"");menu.addItem(pauseItem)
         retryItem=NSMenuItem(title:"Save error · Retry…",action:#selector(retryCapture),keyEquivalent:"");retryItem.target=self;menu.addItem(retryItem)
         menu.addItem(.separator())
         let settings=NSMenuItem(title:"Settings…",action:#selector(showSettings),keyEquivalent:",");settings.target=self;menu.addItem(settings)
@@ -78,10 +81,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.menu=menu;updateMenu()
     }
     private func updateMenu() {
-        pauseItem?.title=prefs.enabled ? "Pause recording" : "Start recording"
+        pauseItem?.title=recordingSummary
+        pauseItem?.submenu=recordingMenu()
+        settings?.updateRecording(recordingSummary)
         retryItem?.isHidden=session.failure == nil
         statusItem?.button?.image=Brand.image(size:20,warning:session.failure != nil)
-        statusItem?.button?.toolTip=session.failure == nil ? "kclip · Encrypted clipboard history" : "Saving failed; recording stopped. Open kclip and try again."
+        statusItem?.button?.toolTip=session.failure == nil ? "kclip · " + recordingSummary : "Saving failed; recording stopped. Open kclip and try again."
     }
     private func makeApplicationMenu() {
         let menu=NSMenu()
@@ -120,7 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         keyInteraction=false;mainWindow?.forget();mainWindow?.close();settings?.close();monitor.reset()
     }
     private func resumeSession() {
-        session.resume(available:userSessionAvailable());monitor.reset()
+        session.resume(available:userSessionAvailable());monitor.reset();checkRecordingDeadline();scheduleRecordingDeadline()
         // Never automatically read the clipboard or display history on unlock.
     }
     @objc private func showMain() {
@@ -136,13 +141,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard session.check(available:userSessionAvailable()) else { mainWindow.forget();return }
         var entries:[HistoryEntry]=[]
         var readable=false
-        // Merely opening the UI on first launch does not create a key or read the clipboard.
-        if prefs.enabled || FileManager.default.fileExists(atPath:vaultURL.path) {
+        // Recording defaults on; opening the UI can authorize the key, never reads the clipboard.
+        if recording.isRecording() || FileManager.default.fileExists(atPath:vaultURL.path) {
             readable=session.attempt { entries=try repository.read() }
         }
         guard session.check(available:userSessionAvailable()) else { return }
-        let text=session.failure.map { "Recording stopped. Some text may not have been saved. " + $0 } ?? shortcutNotice ?? (prefs.enabled ? "Recording on · \(entries.count) items · AES-256-GCM + login Keychain · \(prefs.shortcut.label)" : "Recording is off. Start recording to save newly copied text.")
-        mainWindow.update(entries:entries,message:text,tracking:prefs.enabled,readable:readable,failed:session.failure != nil)
+        let text=session.failure.map { "Recording stopped. Some text may not have been saved. " + $0 } ?? shortcutNotice ?? (recording.isRecording() ? "Recording on · \(entries.count) items · AES-256-GCM + login Keychain · \(prefs.shortcut.label)" : recordingSummary)
+        mainWindow.update(entries:entries,message:text,tracking:recording.isRecording() && session.failure == nil,readable:readable,failed:session.failure != nil)
         updateMenu()
     }
     @discardableResult private func perform(_ action:() throws -> Void) -> Bool {
@@ -165,17 +170,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor.reset();updateMenu()
         if mainWindow.window?.isVisible == true { refresh() }
     }
-    @objc private func toggleCapture() {
+    private var recordingSummary:String {
+        if session.failure != nil { return "Recording blocked · retry required" }
+        if !recording.enabled { return "Recording off · resume manually" }
+        if let deadline=recording.pausedUntil,deadline > Date() {
+            return "Paused until " + deadline.formatted(.dateTime.hour().minute().locale(Locale(identifier:"en")))
+        }
+        return "Recording on"
+    }
+    private func recordingMenu()->NSMenu {
+        let menu=NSMenu()
+        let resume=NSMenuItem(title:"Resume recording",action:#selector(resumeRecording),keyEquivalent:"")
+        resume.target=self;resume.isEnabled = !recording.isRecording() || session.failure != nil;menu.addItem(resume)
+        menu.autoenablesItems=false;menu.addItem(.separator())
+        for (title,seconds) in [("Pause for 5 minutes",300),("Pause for 30 minutes",1800),("Pause for 1 hour",3600),("Turn off until I resume",0)] {
+            let item=NSMenuItem(title:title,action:#selector(pauseRecording(_:)),keyEquivalent:"")
+            item.target=self;item.tag=seconds;menu.addItem(item)
+        }
+        return menu
+    }
+    private func showRecordingMenu(_ anchor:NSView) {
+        recordingMenu().popUp(positioning:nil,at:NSPoint(x:0,y:anchor.bounds.height),in:anchor)
+    }
+    @objc private func pauseRecording(_ sender:NSMenuItem) {
+        recording.pause(for:sender.tag == 0 ? nil : TimeInterval(sender.tag))
+        monitor.reset();scheduleRecordingDeadline();updateMenu()
+        if mainWindow.window?.isVisible == true { refresh() }
+    }
+    @objc private func resumeRecording() {
         guard session.check(available:userSessionAvailable()) else { return }
-        if prefs.enabled { prefs.enabled=false;monitor.reset();refresh();return }
-        let alert=NSAlert();alert.messageText="Start clipboard history?"
-        alert.informativeText="Newly copied text is stored encrypted on this Mac. The key is stored in your login Keychain; macOS may ask for permission. Passwords that are not marked as sensitive may also be saved. There is no network or cloud access. This version saves text only."
-        alert.addButton(withTitle:"Start recording");alert.addButton(withTitle:"Cancel")
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        keyInteraction=true;defer { keyInteraction=false }
-        let ready=session.attempt { _ = try repository.read() }
-        if ready && session.check(available:userSessionAvailable()) { prefs.enabled=true;monitor.reset() }
-        refresh()
+        recording.resume();monitor.reset();scheduleRecordingDeadline()
+        // Explicit resume can request Keychain access and retry a blocked write.
+        retryCapture()
+    }
+    private func scheduleRecordingDeadline() {
+        recordingTimer?.invalidate();recordingTimer=nil
+        guard recording.enabled,let deadline=recording.pausedUntil else { return }
+        recordingTimer=Timer.scheduledTimer(withTimeInterval:max(0.05,deadline.timeIntervalSinceNow),repeats:false) { [weak self] _ in self?.checkRecordingDeadline() }
+    }
+    private func checkRecordingDeadline() {
+        guard recording.expire() else { return }
+        // Do not capture text copied while paused, including a delayed timer after sleep.
+        monitor.reset();recordingTimer?.invalidate();recordingTimer=nil;updateMenu()
+        if mainWindow.window?.isVisible == true { refresh() }
     }
     private func copy(_ text:String) {
         guard session.check(available:userSessionAvailable()) else { return }
@@ -196,9 +233,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             controller.onShortcut={ [weak self] shortcut in try self?.hotkey.replace(with:shortcut);self?.shortcutNotice=nil }
             controller.onPreferences={ [weak self] in
                 guard let self else { return false };self.repository.policy=self.prefs.policy;self.monitor.reset()
-                if self.prefs.enabled || FileManager.default.fileExists(atPath:self.vaultURL.path) { return self.perform { _ = try self.repository.read() } }
+                if self.recording.isRecording() || FileManager.default.fileExists(atPath:self.vaultURL.path) { return self.perform { _ = try self.repository.read() } }
                 return true
             }
+            controller.onRecordingControl={ [weak self] anchor in self?.showRecordingMenu(anchor) }
+            controller.updateRecording(recordingSummary)
             controller.onReset={ [weak self] in self?.resetVault() }
             settings=controller
         }
@@ -210,7 +249,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.informativeText="Use this option if your key is lost or the vault is damaged. Previous history cannot be recovered. Recording will be turned off; a new key will be created when you start recording again."
         alert.addButton(withTitle:"Reset vault");alert.addButton(withTitle:"Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        prefs.enabled=false;mainWindow.forget();monitor.reset()
+        recording.pause(for:nil);scheduleRecordingDeadline();mainWindow.forget();monitor.reset()
         _ = session.retry {
             if FileManager.default.fileExists(atPath:vaultURL.path) { try FileManager.default.removeItem(at:vaultURL) }
             try keys.remove()
@@ -220,5 +259,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool) -> Bool {
         showMain();return true
     }
-    func applicationWillTerminate(_ notification:Notification) { mainWindow?.forget();maintenance?.invalidate() }
+    func applicationWillTerminate(_ notification:Notification) { mainWindow?.forget();maintenance?.invalidate();recordingTimer?.invalidate() }
 }
