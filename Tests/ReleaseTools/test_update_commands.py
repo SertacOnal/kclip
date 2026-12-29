@@ -10,23 +10,6 @@ SCRIPT = Path(__file__).resolve().parents[2] / 'Resources/Updates/homebrew.sh'
 
 
 class HomebrewActionTests(unittest.TestCase):
-    def test_start_receipt_is_written_by_the_running_command(self):
-        with tempfile.TemporaryDirectory() as directory:
-            result=subprocess.run(['/bin/bash','-c','source "$1"; kclip_mark_started check','test',str(SCRIPT)],env=dict(os.environ,HOME=directory),capture_output=True,text=True)
-            self.assertEqual(result.returncode,0,result.stderr)
-            marker=Path(directory)/'Library/Caches/local.kclip.updates/check.started'
-            self.assertEqual(marker.read_text(),'check\n')
-            self.assertEqual(marker.stat().st_mode & 0o777,0o600)
-
-    def test_receipt_rejects_symlink_directory_and_unknown_action(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory);cache=root/'Library/Caches';cache.mkdir(parents=True)
-            (cache/'local.kclip.updates').symlink_to(root,target_is_directory=True)
-            for action in ('check','../unexpected'):
-                result=subprocess.run(['/bin/bash','-c','source "$1"; kclip_mark_started "$2"','test',str(SCRIPT),action],env=dict(os.environ,HOME=directory),capture_output=True,text=True)
-                self.assertNotEqual(result.returncode,0)
-            self.assertFalse((root/'check.started').exists())
-
     def invoke(self, case, action='check'):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

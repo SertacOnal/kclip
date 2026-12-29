@@ -27,7 +27,6 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let startupStatus=NSTextField(wrappingLabelWithString:"")
     private var permissionCheck=UUID()
     var onReset: (()->Void)?
-    var onHomebrewAction:((Bool,@escaping (String?)->Void)->Void)?
     var onUpdateStarted: (()->Void)?
     private var openingTerminal=false
     init() {
@@ -174,14 +173,21 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     @objc private func installUpdate() { openHomebrewAction(update:true) }
     private func openHomebrewAction(update:Bool) {
         guard !openingTerminal else { return }
-        guard let launch=onHomebrewAction else {message.stringValue="The update helper is unavailable.";return}
+        let name=update ? "Update-kclip" : "Check-for-Updates"
+        guard let script=Bundle.main.url(forResource:name,withExtension:"command",subdirectory:"Updates"),
+              let terminal=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Terminal") else {
+            message.stringValue="Could not find Terminal or the bundled update command.";return
+        }
         openingTerminal=true
-        message.stringValue="Waiting for Terminal to start the Homebrew command…"
-        launch(update) { [weak self] error in
-            guard let self else {return};self.openingTerminal=false
-            if let error {self.message.stringValue=error}
-            else if update {self.onUpdateStarted?()}
-            else {self.message.stringValue="Homebrew started in Terminal. The check result will appear there."}
+        message.stringValue="Opening Terminal…"
+        let configuration=NSWorkspace.OpenConfiguration();configuration.activates=true
+        NSWorkspace.shared.open([script],withApplicationAt:terminal,configuration:configuration) { [weak self] _,error in
+            DispatchQueue.main.async {
+                guard let self else { return };self.openingTerminal=false
+                if let error { self.message.stringValue="Could not open Terminal: " + error.localizedDescription }
+                else if update { self.onUpdateStarted?() }
+                else { self.message.stringValue="The update check is running in Terminal. Its result will appear there." }
+            }
         }
     }
     @objc private func recordingPressed() { onRecordingControl?(recordingControl) }
