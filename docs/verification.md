@@ -125,3 +125,11 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - User confirmed interactive Enter-to-paste works after granting Accessibility on the installed notarized build.
 - Re-ran core suite: 88 checks, zero failures. Scanned all 142 historical Git blobs for common credential/private-key patterns; no matches. This is a limited pattern scan, not a guarantee that all sensitive data is detectable.
 - Verified the final ZIP checksum and arm64 binary minimum macOS version 13.0. Added MIT license at the owner’s request and English public installation/update documentation. Clean-account and older-macOS device coverage remain unverified.
+
+## Public GitHub and Homebrew publication
+
+- Published main and v0.1.0 in the public MIT-licensed SertacOnal/kclip repository. Release assets are the previously notarized ZIP and SHA256SUMS, not a rebuilt app.
+- An unauthenticated HTTPS download matched SHA256 `7cc0b4db1dd2622c24bf6ebcba2bdee82ef483ad1145bb04955b3616dcb38a08`.
+- Created public SertacOnal/homebrew-tap. Homebrew style and online audit pass after updating the macOS dependency syntax and stanza spacing.
+- `brew install --cask --adopt SertacOnal/tap/kclip` adopted the identical existing app successfully. `brew list --cask --versions kclip` reports 0.1.0; `brew upgrade --cask SertacOnal/tap/kclip` correctly reports the latest version is already installed. No distinct-version upgrade is claimed tested.
+- Installed Developer ID signature, stapled ticket and Gatekeeper assessment still pass after adoption. User history and Keychain data were not modified by the installation workflow.

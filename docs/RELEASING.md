@@ -1,6 +1,6 @@
 # Signing and release runbook
 
-Status: publisher Developer ID signing and local notarization credentials verified; version 0.1.0 notarized, stapled and installed locally. Public release/tap publication still pending. Initial packaging targets Apple Silicon only. Intel/universal support needs separate build and device testing.
+Status: publisher Developer ID signing and local notarization credentials verified; version 0.1.0 notarized, stapled and installed locally. Version 0.1.0 and the SertacOnal/tap cask are public; Homebrew installation/adoption and online audit passed. Initial packaging targets Apple Silicon only. Intel/universal support needs separate build and device testing.
 
 ## Identity and local data
 
@@ -56,7 +56,7 @@ The project uses the MIT license. Inspect source history and release artifacts f
 
 Start with an owned tap, `SertacOnal/homebrew-tap`. Copy the generated `kclip.rb` to `Casks/kclip.rb`, run `brew style` and `brew audit --cask` against the tap, and test installation from the actual public release URL. The generated Cask deliberately preserves history and Keychain data on uninstall; it does not run a destructive zap script. Users can reset their vault within kclip before uninstalling when they want their data removed.
 
-After both repositories/releases exist:
+Public installation commands:
 
 ```sh
 brew tap SertacOnal/tap
