@@ -1,18 +1,6 @@
 import Foundation
 import KclipCore
 
-final class CalculatorTests {
-    func testArithmetic() throws {
-        for (input, expected) in [("2+3*4",14.0),("(2+3)*4",20),("-2*-3",6),("125 * 1,20",150),("200*20%",40),("2--3",5),(".5 + 0,25",0.75),("10/4",2.5)] {
-            XCTAssertEqual(try Calculator.evaluate(input), expected, accuracy: 0.000001, input)
-        }
-    }
-    func testRejectsInvalidAndUnboundedInput() {
-        for input in ["", "1/0", "1abc", "2 3", "2(3)", "1,2.3", "()", "1+", "system(1)", String(repeating:"(",count:80)+"1"+String(repeating:")",count:80),String(repeating:"9",count:2049)] {
-            XCTAssertThrowsError(try Calculator.evaluate(input), input)
-        }
-    }
-}
 final class HistoryTests {
     let now = Date(timeIntervalSince1970: 1_000_000)
     func testDuplicatesMoveToFrontAndRetainIdentity() {

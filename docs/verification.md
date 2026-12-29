@@ -47,3 +47,14 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Tab changes cancel an active shortcut recording without changing the saved shortcut. History edits remain in the existing controls until explicitly saved; startup and shortcut actions retain their existing behavior.
 - Inspected all three tabs in the installed app, verified shortcut capture cancellation on tab changes, and checked the final 840×640 content layout. No history or privacy settings were changed during verification.
 - Release build, strict installed-app signature verification and 74 core checks passed.
+
+## 2026-12-29 — Clipboard-only shortcut takeover
+
+- Removed Calculator.swift, calculator-only tests, calculation UI and calculator copy. Search now filters clipboard history only.
+- Default shortcut is Command-Shift-V. A versioned one-time preference migration applies it on this upgrade, saving only after successful registration. Later custom shortcuts remain persisted.
+- All registrations now use Carbon `kEventHotKeyExclusive`: shared registrants are suppressed while kclip owns the shortcut. Another exclusive owner can still block registration; failure keeps the existing registration and reports the conflict. No Accessibility, event tap, Apple Events, network permission or sandbox change was introduced.
+- Settings → General includes “Use ⌘⇧V & take over”. Native UI verified changing to Control-Option-J, clicking the button to return to Command-Shift-V, and persistence across restart. Re-registering the same key with a different label is now idempotent. Recording the currently active shortcut is handled by the existing hotkey callback.
+- Raycast Clipboard History was observed using Command-Shift-V. It was briefly disabled during investigation and restored to enabled. Exclusive Command-Shift-V registration succeeded with Raycast's assignment enabled; final application also registered successfully. Raycast configuration is not altered by the takeover button.
+- Toggle checks whether the main window is key, rather than merely visible, so a window behind another application is brought forward.
+- 56 remaining core checks passed (calculator cases removed, Command-Shift-V policy case added). Diagnostics passed, including default key mapping, same-key relabeling, conflict preservation, encrypted persistence, isolated clipboard capture and network sandbox denial. Release build and strict installed-app signature verification passed.
+- CUA-generated Command-Shift-V did not produce an observable foreground change; physical-key invocation remains unverified by automation. Registration and settings actions were verified independently.

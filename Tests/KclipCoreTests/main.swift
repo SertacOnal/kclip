@@ -16,8 +16,6 @@ func XCTAssertThrowsError<T>(_ a: @autoclosure () throws -> T, _ message: String
     do { _ = try a(); failures += 1; print("FAIL \(file):\(line) expected rejection: \(message.prefix(30))") } catch {}
 }
 func XCTAssertTrue(_ condition: @autoclosure () throws -> Bool, file: StaticString = #file, line: UInt = #line) { XCTAssertEqual(try condition(),true,file:file,line:line) }
-try CalculatorTests().testArithmetic()
-CalculatorTests().testRejectsInvalidAndUnboundedInput()
 HistoryTests().testDuplicatesMoveToFrontAndRetainIdentity()
 HistoryTests().testLimitsAndExpiry()
 HistoryTests().testDeleteOnlyExplicitIDs()

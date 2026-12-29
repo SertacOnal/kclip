@@ -1,6 +1,6 @@
 # kclip
 
-Hafif, ağ erişimi olmayan macOS pano geçmişi ve hesap makinesi. Swift/AppKit ile yazılmıştır; harici paket, Electron, web sunucusu veya Docker kullanmaz.
+Hafif, ağ erişimi olmayan macOS pano geçmişi. Swift/AppKit ile yazılmıştır; harici paket, Electron, web sunucusu veya Docker kullanmaz.
 
 ## Çalıştırma
 
@@ -13,12 +13,12 @@ open dist/kclip.app
 
 `dist/kclip.app` uygulamasını Applications klasörüne taşıyabilirsiniz. Otomatik başlatmayı etkinleştirmeden önce uygulamayı kalıcı konumuna yerleştirin. Yerel build ad-hoc imzalıdır; App Store/Developer ID dağıtımı veya notarization değildir. `KCLIP_SIGN_IDENTITY` ile kendi uygun imzanız kullanılabilir.
 
-İlk açılışta **izleme kapalıdır**. “İzlemeyi başlat” açıklamasını onaylayınca yalnızca bundan sonra kopyalanan metinler kaydedilir. macOS pano veya Keychain izni isteyebilir. Hesap makinesi için izleme açılması gerekmez.
+İlk açılışta **izleme kapalıdır**. “İzlemeyi başlat” açıklamasını onaylayınca yalnızca bundan sonra kopyalanan metinler kaydedilir. macOS pano veya Keychain izni isteyebilir.
 
 ## Kullanım
 
-- Menü çubuğundaki pano simgesinden açın. Başlangıç kısayolu `⌥ Space`; **Ayarlar → Açma kısayolu → Değiştir** ile kendi tuş kombinasyonunuzu kaydedin. Çakışmada eski kısayol korunur.
-- Arama kutusu geçmişi filtreler; `125*1,20`, `(12+8)/4`, `200*20%` gibi ifadeleri hesaplar. `%` her zaman 100’e bölme anlamındadır; `200+20%` sonucu `200.2` olur. Binlik ayırıcı desteklenmez.
+- Menü çubuğundaki pano simgesinden açın. Başlangıç kısayolu `⌘⇧V`; **Settings → General → Clipboard shortcut → Change** ile kendi tuş kombinasyonunuzu kaydedin. **Use ⌘⇧V & take over** varsayılanı geri yükler ve macOS exclusive kayıt ile paylaşılan kısayolların önüne geçer. Başka bir uygulama exclusive kayıt tutuyorsa işlem hata verir ve önceki kısayol korunur. Bu sürüme ilk geçişte eski kısayol ⌘⇧V olur; daha sonraki özel seçimler korunur.
+- Arama kutusu yalnızca pano geçmişini filtreler.
 - Oklarla kayıt seçin, Enter veya çift tıklamayla kopyalayın; hedef uygulamada `⌘V` ile yapıştırın. Otomatik yapıştırma ve Accessibility izni yoktur.
 - Command/Shift ile birden fazla satır seçip **Seçileni sil** kullanın. **Tümünü sil** ayrıca onay ister. Silme şifreli dosyaya da uygulanır.
 - Varsayılan: 100 kayıt / 7 gün. Ayarlardan 50–1000 kayıt ve 1–90 gün seçilebilir. Her kayıt en fazla 64 KiB, toplam metin en fazla 4 MiB olur. Eski kayıtlar yeni kopyalama, açma veya açık oturumdaki periyodik bakımda temizlenir.
@@ -42,4 +42,4 @@ Sandbox açık; ağ istemci/sunucu yetkileri yok. Telemetri, bulut, içerik logl
 
 Test çalıştırıcısı XCTest gerektirmez, yalnızca Swift ve sentetik veriler kullanır; başarısızlıkta nonzero exit verir. Diagnostics ayrı sandbox uygulaması üretir, ayrı/geçici Keychain öğesi ve özel isimli pano kullanır; gerçek sistem panosunu okumaz/değiştirmez. Sistem izin penceresi gerekirse size aittir.
 
-Kaynaklar: `KclipCore` hesaplama/geçmiş/şifreli depo; `KclipPlatform` Keychain, kısayol ve pano adaptörleri; `KclipApp` AppKit arayüzü. Kaynak kod ile çalışma zamanı kasası ayrı tutulur.
+Kaynaklar: `KclipCore` geçmiş/şifreli depo; `KclipPlatform` Keychain, kısayol ve pano adaptörleri; `KclipApp` AppKit arayüzü. Kaynak kod ile çalışma zamanı kasası ayrı tutulur.

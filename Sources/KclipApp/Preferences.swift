@@ -9,8 +9,12 @@ struct Preferences {
         nonmutating set { defaults.set(newValue,forKey:"captureEnabled") }
     }
     var shortcut: Shortcut {
-        get { defaults.data(forKey:"shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self,from:$0) } ?? Shortcut() }
-        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue),forKey:"shortcut") }
+        get {
+            // Apply the requested clipboard-only default once; preserve later custom choices.
+            guard defaults.bool(forKey:"clipboardShortcutV2") else { return Shortcut() }
+            return defaults.data(forKey:"shortcut").flatMap { try? JSONDecoder().decode(Shortcut.self,from:$0) } ?? Shortcut()
+        }
+        nonmutating set { defaults.set(try? JSONEncoder().encode(newValue),forKey:"shortcut");defaults.set(true,forKey:"clipboardShortcutV2") }
     }
     var count: Int {
         get { let n=defaults.integer(forKey:"maxCount");return n == 0 ? 100 : min(1000,max(1,n)) }

@@ -14,6 +14,7 @@ final class PolicyTests {
     }
     func testShortcutsRequireIntentionalModifier() {
         XCTAssertEqual(ShortcutPolicy.valid(keyCode:49,modifiers:2048),true) // option-space
+        XCTAssertEqual(ShortcutPolicy.valid(keyCode:9,modifiers:256|512),true) // Command-Shift-V
         XCTAssertEqual(ShortcutPolicy.valid(keyCode:0,modifiers:0),false)
         XCTAssertEqual(ShortcutPolicy.valid(keyCode:0,modifiers:512),false) // shift only
         XCTAssertEqual(ShortcutPolicy.valid(keyCode:999,modifiers:2048),false)

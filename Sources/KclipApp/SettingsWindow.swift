@@ -69,13 +69,16 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         record.setAccessibilityLabel("Change the launch shortcut")
         login.state=SMAppService.mainApp.status == .enabled ? .on : .off;login.target=self;login.action=#selector(loginChanged)
         let brandIcon=NSImageView();brandIcon.image=Brand.image(size:42);brandIcon.widthAnchor.constraint(equalToConstant:42).isActive=true;brandIcon.heightAnchor.constraint(equalToConstant:42).isActive=true
-        let brandCopy=vertical([text("A little shortcut to your day.",16,.semibold),text("Your clipboard and calculator, always close at hand.",12,.regular,true)],spacing:5)
+        let brandCopy=vertical([text("A little shortcut to your day.",16,.semibold),text("Your clipboard history, always close at hand.",12,.regular,true)],spacing:5)
         let banner=NSStackView(views:[brandIcon,brandCopy]);banner.spacing=18
+        let takeover=NSButton(title:"Use ⌘⇧V & take over",target:self,action:#selector(useDefaultShortcut))
+        takeover.bezelStyle = .rounded;takeover.contentTintColor=Brand.violet
+        let takeoverRow=NSStackView(views:[NSView(),takeover]);takeoverRow.orientation = .horizontal
         let general=vertical([
             heading("General","Make kclip part of your everyday workflow."),
             card([banner],tinted:true),
-            card([row("Startup",login),row("Keyboard shortcut",record)]),
-            card([text("Ready when you are",13,.semibold),text("Use your shortcut to open kclip from any app. Search your history or type a calculation, then press Return to copy the result.",12,.regular,true)]),
+            card([row("Startup",login),row("Clipboard shortcut",record),takeoverRow,text("Takes priority over shared shortcuts while kclip is running. If another app reserves the shortcut exclusively, release it there first. You can choose a different shortcut above.",11,.regular,true)]),
+            card([text("Ready when you are",13,.semibold),text("Use your shortcut to open kclip from any app. Search your history, then press Return to copy the selected entry.",12,.regular,true)]),
             text("Startup and shortcut changes are saved automatically.",11,.regular,true)
         ],spacing:18)
 
@@ -120,14 +123,18 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             if flags.contains(.shift) { mods |= UInt32(shiftKey);label += "⇧" }
             if flags.contains(.command) { mods |= UInt32(cmdKey);label += "⌘" }
             label += event.keyCode==49 ? " Space" : (event.charactersIgnoringModifiers?.uppercased() ?? "Key \(event.keyCode)")
-            do {
-                let shortcut=Shortcut(code:UInt32(event.keyCode),modifiers:mods,label:label)
-                try self.onShortcut?(shortcut)
-                self.prefs.shortcut=shortcut;self.message.stringValue="Shortcut saved: \(label)"
-            } catch { self.message.stringValue=error.localizedDescription }
-            self.finishRecording();return nil
+            self.acceptShortcut(Shortcut(code:UInt32(event.keyCode),modifiers:mods,label:label))
+            return nil
         }
     }
+    func acceptShortcut(_ shortcut:Shortcut) {
+        do {
+            try onShortcut?(shortcut)
+            prefs.shortcut=shortcut;message.stringValue="Shortcut active: " + shortcut.label + " · kclip has priority over shared shortcuts."
+        } catch { message.stringValue=error.localizedDescription }
+        finishRecording()
+    }
+    @objc private func useDefaultShortcut() { acceptShortcut(Shortcut()) }
     @objc private func changePage(_ sender:NSButton) {
         if isRecording { finishRecording();message.stringValue="" }
         window?.makeFirstResponder(window?.contentView)

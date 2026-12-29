@@ -36,7 +36,12 @@ do {
     let first=HotKey(),second=HotKey()
     let a=Shortcut(code:UInt32(kVK_F19),modifiers:UInt32(controlKey|optionKey|shiftKey),label:"test A")
     let b=Shortcut(code:UInt32(kVK_F18),modifiers:UInt32(controlKey|optionKey|shiftKey),label:"test B")
+    guard Shortcut().code == UInt32(kVK_ANSI_V),Shortcut().modifiers == UInt32(cmdKey|shiftKey) else { throw VaultError.invalidFile }
     try first.replace(with:a);try second.replace(with:b)
+    var renamed=a;renamed.label="same key, new label"
+    try first.replace(with:renamed)
+    guard first.current == renamed else { throw VaultError.invalidFile }
+    try first.replace(with:a)
     do { try first.replace(with:b);print("FAIL: collision accepted");exit(1) } catch {}
     guard first.current==a else { throw VaultError.invalidFile }
     print("PASS: shortcut conflict retains previous registration")

@@ -9,7 +9,6 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     private let search=NSSearchField()
     private let table=NSTableView()
     private let status=NSTextField(wrappingLabelWithString:"")
-    private let copyResult=NSButton()
     private let empty=NSTextField(wrappingLabelWithString:"")
     private let remove=NSButton(title:"Delete selected",target:nil,action:nil)
     private let retry=NSButton(title:"Retry",target:nil,action:nil)
@@ -17,7 +16,6 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     private let start=NSButton(title:"Start recording",target:nil,action:nil)
     private var entries: [HistoryEntry]=[]
     private var visible: [HistoryEntry]=[]
-    private var result: String?
     private var keyMonitor: Any?
     var onCopy: ((String)->Void)?
     var onDelete: ((Set<UUID>)->Void)?
@@ -41,18 +39,15 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         let logo=NSImageView();logo.image=Brand.image(size:32)
         logo.widthAnchor.constraint(equalToConstant:32).isActive=true
         logo.heightAnchor.constraint(equalToConstant:32).isActive=true
-        search.placeholderString="Search history or type a calculation…"
+        search.placeholderString="Search clipboard history…"
         search.font = .systemFont(ofSize:21,weight:.regular);search.delegate=self;search.sendsSearchStringImmediately=true
         (search.cell as? NSSearchFieldCell)?.searchButtonCell=nil
         search.isBordered=false;search.focusRingType = .none;search.drawsBackground=false
-        search.setAccessibilityLabel("Search history or calculate")
+        search.setAccessibilityLabel("Search clipboard history")
         let settings=NSButton(image:NSImage(systemSymbolName:"slider.horizontal.3",accessibilityDescription:"Settings")!,target:self,action:#selector(settingsPressed))
         settings.bezelStyle = .inline;settings.isBordered=false;settings.toolTip="Settings and keyboard shortcut"
         let heading=NSStackView(views:[logo,search,settings]);heading.spacing=14
         heading.heightAnchor.constraint(equalToConstant:56).isActive=true
-        copyResult.title="";copyResult.target=self;copyResult.action=#selector(copyCalculation);copyResult.bezelStyle = .rounded;copyResult.isHidden=true
-        copyResult.font = .monospacedDigitSystemFont(ofSize:22,weight:.medium);copyResult.contentTintColor=Brand.violet
-        copyResult.heightAnchor.constraint(equalToConstant:54).isActive=true
         countLabel.font = .systemFont(ofSize:10,weight:.semibold);countLabel.textColor = .secondaryLabelColor
         let privateLabel=label("Only on this Mac",11);privateLabel.textColor = .secondaryLabelColor
         let section=NSStackView(views:[countLabel,NSView(),privateLabel]);section.orientation = .horizontal
@@ -85,8 +80,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         let hero=NSImageView();hero.image=Brand.image(size:64);hero.heightAnchor.constraint(equalToConstant:64).isActive=true
         let welcome=label("Everything you copy, close at hand.",22,.semibold)
         empty.textColor = .secondaryLabelColor;empty.alignment = .center;empty.font = .systemFont(ofSize:13);empty.maximumNumberOfLines=3
-        let example=label("Try a quick calculation:  (125 + 75) × 1.20",12);example.textColor = .tertiaryLabelColor
-        let emptyStack=NSStackView(views:[hero,welcome,empty,example]);emptyStack.orientation = .vertical;emptyStack.spacing=16;emptyStack.translatesAutoresizingMaskIntoConstraints=false;emptyCard.addSubview(emptyStack)
+        let emptyStack=NSStackView(views:[hero,welcome,empty]);emptyStack.orientation = .vertical;emptyStack.spacing=16;emptyStack.translatesAutoresizingMaskIntoConstraints=false;emptyCard.addSubview(emptyStack)
         NSLayoutConstraint.activate([emptyCard.leadingAnchor.constraint(equalTo:content.leadingAnchor),emptyCard.trailingAnchor.constraint(equalTo:content.trailingAnchor),emptyCard.topAnchor.constraint(equalTo:content.topAnchor),emptyCard.bottomAnchor.constraint(equalTo:content.bottomAnchor),emptyStack.centerXAnchor.constraint(equalTo:emptyCard.centerXAnchor),emptyStack.centerYAnchor.constraint(equalTo:emptyCard.centerYAnchor),empty.widthAnchor.constraint(equalTo:emptyCard.widthAnchor,constant:-40)])
         status.font = .systemFont(ofSize:11);status.textColor = .secondaryLabelColor;status.maximumNumberOfLines=2
         remove.target=self;remove.action=#selector(deleteSelected)
@@ -99,7 +93,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         let hint=label("↑ ↓  Navigate     ↵  Copy     ⌘V  Paste",11);hint.textColor = .secondaryLabelColor
         let wordmark=label("kclip",12,.bold);wordmark.textColor=Brand.violet
         let bottom=NSStackView(views:[wordmark,NSView(),hint]);bottom.orientation = .horizontal
-        let stack=NSStackView(views:[heading,divider(),section,copyResult,content,divider(),status,footer,bottom])
+        let stack=NSStackView(views:[heading,divider(),section,content,divider(),status,footer,bottom])
         stack.orientation = .vertical;stack.alignment = .leading;stack.spacing=12;stack.translatesAutoresizingMaskIntoConstraints=false
         root.addSubview(stack)
         NSLayoutConstraint.activate([stack.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:20),stack.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-20),stack.topAnchor.constraint(equalTo:root.topAnchor,constant:32),stack.bottomAnchor.constraint(equalTo:root.bottomAnchor,constant:-16)])
@@ -112,7 +106,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
             let responder=self.window?.firstResponder
             let navigating = responder === self.table || responder === self.search || responder === self.search.currentEditor()
             guard navigating else { return event }
-            if event.keyCode==36 || event.keyCode==76 { self.copyCurrent();return nil }
+            if event.keyCode==36 || event.keyCode==76 { self.copySelected();return nil }
             if event.keyCode==125 || event.keyCode==126 {
                 if !event.modifierFlags.contains(.shift) && !event.modifierFlags.contains(.command) {
                     self.moveSelection(event.keyCode==125 ? 1 : -1);return nil
@@ -130,7 +124,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         clear.isEnabled=readable && !entries.isEmpty
         refresh(selected:selected)
     }
-    func forget() { entries=[];visible=[];result=nil;search.stringValue="";copyResult.title="";copyResult.isHidden=true;table.reloadData();detail.string="";detailMeta.stringValue="" }
+    func forget() { entries=[];visible=[];search.stringValue="";table.reloadData();detail.string="";detailMeta.stringValue="" }
     func controlTextDidChange(_ obj:Notification) { refresh(selected:[]) }
     private func refresh(selected:Set<UUID>) {
         let q=search.stringValue.trimmingCharacters(in:.whitespacesAndNewlines)
@@ -139,13 +133,9 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         let indices=IndexSet(visible.indices.filter { selected.contains(visible[$0].id) })
         if !indices.isEmpty { table.selectRowIndexes(indices,byExtendingSelection:false) }
         else if !visible.isEmpty { table.selectRowIndexes(IndexSet(integer:0),byExtendingSelection:false) }
-        let normalized=q.replacingOccurrences(of:"×",with:"*").replacingOccurrences(of:"÷",with:"/")
-        result=(try? Calculator.evaluate(normalized)).map(Calculator.formatted)
-        copyResult.isHidden=result == nil
-        copyResult.title=result.map { "= \($0)     ·     Copy result" } ?? ""
         emptyCard.isHidden = !visible.isEmpty
         countLabel.stringValue="HISTORY  ·  \(visible.count)"
-        empty.stringValue=entries.isEmpty ? "Your history is empty. Start recording, then copy some text.\nThe calculator works even when recording is off." : "No entries match your search."
+        empty.stringValue=entries.isEmpty ? "Your history is empty. Start recording, then copy some text.\nYour copied text stays encrypted on this Mac." : "No entries match your search."
         selectionChanged()
     }
     func numberOfRows(in tableView:NSTableView) -> Int { visible.count }
@@ -172,8 +162,6 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         guard !visible.isEmpty else { return }
         let row=min(visible.count-1,max(0,table.selectedRow+delta));table.selectRowIndexes(IndexSet(integer:row),byExtendingSelection:false);table.scrollRowToVisible(row)
     }
-    private func copyCurrent() { if let result { onCopy?(result) } else { copySelected() } }
-    @objc private func copyCalculation() { if let result { onCopy?(result) } }
     @objc private func copySelected() { let row=table.selectedRow;guard visible.indices.contains(row) else { return };onCopy?(visible[row].text) }
     @objc private func deleteSelected() { let ids=Set(table.selectedRowIndexes.compactMap { visible.indices.contains($0) ? visible[$0].id : nil });onDelete?(ids) }
     @objc private func clearPressed() { onClear?() }

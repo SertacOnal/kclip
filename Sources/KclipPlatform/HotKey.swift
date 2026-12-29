@@ -6,7 +6,7 @@ public struct Shortcut: Codable, Equatable {
     public var code: UInt32
     public var modifiers: UInt32
     public var label: String
-    public init(code: UInt32 = 49, modifiers: UInt32 = UInt32(optionKey), label: String = "⌥ Space") { self.code=code;self.modifiers=modifiers;self.label=label }
+    public init(code: UInt32 = UInt32(kVK_ANSI_V), modifiers: UInt32 = UInt32(cmdKey | shiftKey), label: String = "⌘⇧V") { self.code=code;self.modifiers=modifiers;self.label=label }
 }
 public final class HotKey {
     private var reference: EventHotKeyRef?
@@ -27,11 +27,11 @@ public final class HotKey {
     }
     public func replace(with shortcut: Shortcut) throws {
         guard ShortcutPolicy.valid(keyCode:shortcut.code,modifiers:shortcut.modifiers) else { throw NSError(domain:"kclip",code:1,userInfo:[NSLocalizedDescriptionKey:"Choose a shortcut with ⌘, ⌥ or ⌃. Standard editing shortcuts are reserved."]) }
-        if current == shortcut { return }
+        if current?.code == shortcut.code && current?.modifiers == shortcut.modifiers { current=shortcut;return }
         var candidate: EventHotKeyRef?
         let next=serial &+ 1
-        let status=RegisterEventHotKey(shortcut.code,shortcut.modifiers,EventHotKeyID(signature:0x4B434C50,id:next),GetApplicationEventTarget(),0,&candidate)
-        guard status == noErr,let candidate else { throw NSError(domain:"kclip",code:Int(status),userInfo:[NSLocalizedDescriptionKey:"This shortcut is unavailable or in use by another app. Your previous shortcut has been kept."]) }
+        let status=RegisterEventHotKey(shortcut.code,shortcut.modifiers,EventHotKeyID(signature:0x4B434C50,id:next),GetApplicationEventTarget(),OptionBits(kEventHotKeyExclusive),&candidate)
+        guard status == noErr,let candidate else { throw NSError(domain:"kclip",code:Int(status),userInfo:[NSLocalizedDescriptionKey:"Could not take over this shortcut. Another app may hold it exclusively. Release it in that app and try again. Your previous shortcut has been kept."]) }
         if let reference { UnregisterEventHotKey(reference) }
         reference=candidate;serial=next;current=shortcut
     }

@@ -39,8 +39,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mainWindow.onRetry={ [weak self] in self?.retryCapture() }
         mainWindow.onStart={ [weak self] in self?.toggleCapture() }
         mainWindow.onSettings={ [weak self] in self?.showSettings() }
-        do { try hotkey.replace(with:prefs.shortcut) } catch { shortcutNotice=error.localizedDescription }
-        hotkey.onPress={ [weak self] in guard let self,self.settings?.isRecording != true else { return };self.toggleWindow() }
+        do { let shortcut=prefs.shortcut;try hotkey.replace(with:shortcut);prefs.shortcut=shortcut } catch { shortcutNotice=error.localizedDescription }
+        hotkey.onPress={ [weak self] in
+            guard let self else { return }
+            if self.settings?.isRecording == true,let shortcut=self.hotkey.current { self.settings?.acceptShortcut(shortcut);return }
+            self.toggleWindow()
+        }
         monitor.active={ [weak self] in guard let self else { return false };return self.session.canCapture(enabled:self.prefs.enabled,available:self.userSessionAvailable()) }
         monitor.exclusions={ [weak self] in self?.prefs.exclusions ?? [] }
         monitor.onText={ [weak self] text,source in
@@ -127,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refresh()
         keyInteraction=false
     }
-    private func toggleWindow() { if mainWindow.window?.isVisible == true { mainWindow.close() } else { showMain() } }
+    private func toggleWindow() { if mainWindow.window?.isKeyWindow == true { mainWindow.close() } else { showMain() } }
     private func refresh() {
         guard session.check(available:userSessionAvailable()) else { mainWindow.forget();return }
         var entries:[HistoryEntry]=[]
