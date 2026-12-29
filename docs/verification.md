@@ -33,3 +33,9 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Release build and strict installed-app signature verification passed. Existing core suite: 74 checks, zero failures.
 - Native UI inspection verified empty state, calculator result `(125 + 75) * 1.20 = 240`, settings, selected-row navigation and full-width text preview. Populated-history inspection used a separate temporary app with synthetic records; real clipboard monitoring remained off. Preview process stopped afterward.
 - Privacy closure now clears the preview text and metadata as well as the existing search/list fields.
+
+## 2026-12-29 — English interface
+
+- Translated all app-owned interface text, menus, accessibility labels, permission descriptions, confirmation dialogs and error messages to English. New Keychain item display labels are English; service/account identifiers are unchanged.
+- Declared English as the bundle language and explicitly use English date labels. Calculator example uses a decimal point; both supported decimal input styles remain available.
+- 74 core checks passed. Release build and strict installed-app signature verification passed. Inspected installed main window and settings to confirm English text and layout.

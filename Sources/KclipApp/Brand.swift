@@ -16,7 +16,7 @@ enum Brand {
             if warning { NSColor.systemOrange.setFill();NSBezierPath(ovalIn:NSRect(x:22,y:21,width:10,height:10)).fill() }
             NSGraphicsContext.restoreGraphicsState();return true
         }
-        image.isTemplate=false;image.accessibilityDescription=warning ? "kclip kayıt hatası; izleme durdu" : "kclip"
+        image.isTemplate=false;image.accessibilityDescription=warning ? "kclip save error; recording stopped" : "kclip"
         return image
     }
 }

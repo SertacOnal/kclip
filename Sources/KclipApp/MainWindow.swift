@@ -4,17 +4,17 @@ import KclipCore
 final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate {
     private let detail=NSTextView()
     private let detailMeta=NSTextField(labelWithString:"")
-    private let countLabel=NSTextField(labelWithString:"GEÇMİŞ")
+    private let countLabel=NSTextField(labelWithString:"HISTORY")
     private let emptyCard=NSView()
     private let search=NSSearchField()
     private let table=NSTableView()
     private let status=NSTextField(wrappingLabelWithString:"")
     private let copyResult=NSButton()
     private let empty=NSTextField(wrappingLabelWithString:"")
-    private let remove=NSButton(title:"Seçileni sil",target:nil,action:nil)
-    private let retry=NSButton(title:"Yeniden dene",target:nil,action:nil)
-    private let clear=NSButton(title:"Tümünü sil",target:nil,action:nil)
-    private let start=NSButton(title:"İzlemeyi başlat",target:nil,action:nil)
+    private let remove=NSButton(title:"Delete selected",target:nil,action:nil)
+    private let retry=NSButton(title:"Retry",target:nil,action:nil)
+    private let clear=NSButton(title:"Delete all",target:nil,action:nil)
+    private let start=NSButton(title:"Start recording",target:nil,action:nil)
     private var entries: [HistoryEntry]=[]
     private var visible: [HistoryEntry]=[]
     private var result: String?
@@ -41,26 +41,26 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         let logo=NSImageView();logo.image=Brand.image(size:32)
         logo.widthAnchor.constraint(equalToConstant:32).isActive=true
         logo.heightAnchor.constraint(equalToConstant:32).isActive=true
-        search.placeholderString="Geçmişte ara veya bir işlem yaz…"
+        search.placeholderString="Search history or type a calculation…"
         search.font = .systemFont(ofSize:21,weight:.regular);search.delegate=self;search.sendsSearchStringImmediately=true
         (search.cell as? NSSearchFieldCell)?.searchButtonCell=nil
         search.isBordered=false;search.focusRingType = .none;search.drawsBackground=false
-        search.setAccessibilityLabel("Geçmişte ara veya hesapla")
-        let settings=NSButton(image:NSImage(systemSymbolName:"slider.horizontal.3",accessibilityDescription:"Ayarlar")!,target:self,action:#selector(settingsPressed))
-        settings.bezelStyle = .inline;settings.isBordered=false;settings.toolTip="Ayarlar ve klavye kısayolu"
+        search.setAccessibilityLabel("Search history or calculate")
+        let settings=NSButton(image:NSImage(systemSymbolName:"slider.horizontal.3",accessibilityDescription:"Settings")!,target:self,action:#selector(settingsPressed))
+        settings.bezelStyle = .inline;settings.isBordered=false;settings.toolTip="Settings and keyboard shortcut"
         let heading=NSStackView(views:[logo,search,settings]);heading.spacing=14
         heading.heightAnchor.constraint(equalToConstant:56).isActive=true
         copyResult.title="";copyResult.target=self;copyResult.action=#selector(copyCalculation);copyResult.bezelStyle = .rounded;copyResult.isHidden=true
         copyResult.font = .monospacedDigitSystemFont(ofSize:22,weight:.medium);copyResult.contentTintColor=Brand.violet
         copyResult.heightAnchor.constraint(equalToConstant:54).isActive=true
         countLabel.font = .systemFont(ofSize:10,weight:.semibold);countLabel.textColor = .secondaryLabelColor
-        let privateLabel=label("Yalnızca bu Mac’te",11);privateLabel.textColor = .secondaryLabelColor
+        let privateLabel=label("Only on this Mac",11);privateLabel.textColor = .secondaryLabelColor
         let section=NSStackView(views:[countLabel,NSView(),privateLabel]);section.orientation = .horizontal
         let col=NSTableColumn(identifier:NSUserInterfaceItemIdentifier("entry"));table.addTableColumn(col)
         table.headerView=nil;table.rowHeight=66;table.allowsMultipleSelection=true;table.backgroundColor=Brand.surface
         table.intercellSpacing=NSSize(width:0,height:2);table.selectionHighlightStyle = .regular
         table.delegate=self;table.dataSource=self;table.target=self;table.doubleAction=#selector(copySelected)
-        table.setAccessibilityLabel("Pano geçmişi; çoklu seçim için Command veya Shift kullanın")
+        table.setAccessibilityLabel("Clipboard history; use Command or Shift to select multiple items")
         let scroll=NSScrollView();scroll.documentView=table;scroll.hasVerticalScroller=true;scroll.drawsBackground=false
         detail.isEditable=false;detail.isSelectable=true;detail.drawsBackground=false
         detail.font = .systemFont(ofSize:15);detail.textColor = .labelColor
@@ -69,7 +69,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         detail.autoresizingMask=[.width];detail.textContainer?.widthTracksTextView=false
         let preview=PreviewScrollView();detail.frame=NSRect(x:0,y:0,width:360,height:200);preview.documentView=detail;preview.hasVerticalScroller=true;preview.drawsBackground=false
         detailMeta.font = .systemFont(ofSize:11);detailMeta.textColor = .secondaryLabelColor;detailMeta.lineBreakMode = .byTruncatingMiddle
-        let detailTitle=label("ÖNİZLEME",10,.semibold);detailTitle.textColor = .secondaryLabelColor
+        let detailTitle=label("PREVIEW",10,.semibold);detailTitle.textColor = .secondaryLabelColor
         let right=NSStackView(views:[detailTitle,preview,detailMeta]);right.orientation = .vertical;right.alignment = .leading;right.spacing=10
         preview.widthAnchor.constraint(equalTo:right.widthAnchor).isActive=true
         detailMeta.widthAnchor.constraint(equalTo:right.widthAnchor).isActive=true
@@ -83,9 +83,9 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         NSLayoutConstraint.activate([body.leadingAnchor.constraint(equalTo:content.leadingAnchor),body.trailingAnchor.constraint(equalTo:content.trailingAnchor),body.topAnchor.constraint(equalTo:content.topAnchor),body.bottomAnchor.constraint(equalTo:content.bottomAnchor)])
         emptyCard.wantsLayer=true;emptyCard.layer?.backgroundColor=Brand.surface.cgColor;emptyCard.translatesAutoresizingMaskIntoConstraints=false;content.addSubview(emptyCard)
         let hero=NSImageView();hero.image=Brand.image(size:64);hero.heightAnchor.constraint(equalToConstant:64).isActive=true
-        let welcome=label("Kopyaladıkların, elinin altında.",22,.semibold)
+        let welcome=label("Everything you copy, close at hand.",22,.semibold)
         empty.textColor = .secondaryLabelColor;empty.alignment = .center;empty.font = .systemFont(ofSize:13);empty.maximumNumberOfLines=3
-        let example=label("Hızlı hesap için dene:  (125 + 75) × 1,20",12);example.textColor = .tertiaryLabelColor
+        let example=label("Try a quick calculation:  (125 + 75) × 1.20",12);example.textColor = .tertiaryLabelColor
         let emptyStack=NSStackView(views:[hero,welcome,empty,example]);emptyStack.orientation = .vertical;emptyStack.spacing=16;emptyStack.translatesAutoresizingMaskIntoConstraints=false;emptyCard.addSubview(emptyStack)
         NSLayoutConstraint.activate([emptyCard.leadingAnchor.constraint(equalTo:content.leadingAnchor),emptyCard.trailingAnchor.constraint(equalTo:content.trailingAnchor),emptyCard.topAnchor.constraint(equalTo:content.topAnchor),emptyCard.bottomAnchor.constraint(equalTo:content.bottomAnchor),emptyStack.centerXAnchor.constraint(equalTo:emptyCard.centerXAnchor),emptyStack.centerYAnchor.constraint(equalTo:emptyCard.centerYAnchor),empty.widthAnchor.constraint(equalTo:emptyCard.widthAnchor,constant:-40)])
         status.font = .systemFont(ofSize:11);status.textColor = .secondaryLabelColor;status.maximumNumberOfLines=2
@@ -96,7 +96,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         for button in [remove,clear,start,retry] {button.bezelStyle = .rounded;button.controlSize = .small;button.font = .systemFont(ofSize:11)}
         start.contentTintColor=Brand.violet
         let footer=NSStackView(views:[remove,clear,retry,NSView(),start]);footer.orientation = .horizontal
-        let hint=label("↑ ↓  Gezin     ↵  Kopyala     ⌘V  Yapıştır",11);hint.textColor = .secondaryLabelColor
+        let hint=label("↑ ↓  Navigate     ↵  Copy     ⌘V  Paste",11);hint.textColor = .secondaryLabelColor
         let wordmark=label("kclip",12,.bold);wordmark.textColor=Brand.violet
         let bottom=NSStackView(views:[wordmark,NSView(),hint]);bottom.orientation = .horizontal
         let stack=NSStackView(views:[heading,divider(),section,copyResult,content,divider(),status,footer,bottom])
@@ -126,7 +126,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     func update(entries: [HistoryEntry],message:String,tracking:Bool,readable:Bool,failed:Bool) {
         let selected=Set(table.selectedRowIndexes.compactMap { visible.indices.contains($0) ? visible[$0].id : nil })
         self.entries=entries;status.stringValue=message;retry.isHidden = !failed
-        start.title=tracking ? "İzlemeyi duraklat" : "İzlemeyi başlat"
+        start.title=tracking ? "Pause recording" : "Start recording"
         clear.isEnabled=readable && !entries.isEmpty
         refresh(selected:selected)
     }
@@ -142,10 +142,10 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         let normalized=q.replacingOccurrences(of:"×",with:"*").replacingOccurrences(of:"÷",with:"/")
         result=(try? Calculator.evaluate(normalized)).map(Calculator.formatted)
         copyResult.isHidden=result == nil
-        copyResult.title=result.map { "= \($0)     ·     Sonucu kopyala" } ?? ""
+        copyResult.title=result.map { "= \($0)     ·     Copy result" } ?? ""
         emptyCard.isHidden = !visible.isEmpty
-        countLabel.stringValue="GEÇMİŞ  ·  \(visible.count)"
-        empty.stringValue=entries.isEmpty ? "Geçmiş henüz boş. İzlemeyi başlatıp yeni bir metin kopyalayın.\nHesap makinesi izleme kapalıyken de çalışır." : "Bu aramaya uyan kayıt yok."
+        countLabel.stringValue="HISTORY  ·  \(visible.count)"
+        empty.stringValue=entries.isEmpty ? "Your history is empty. Start recording, then copy some text.\nThe calculator works even when recording is off." : "No entries match your search."
         selectionChanged()
     }
     func numberOfRows(in tableView:NSTableView) -> Int { visible.count }
@@ -154,7 +154,7 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
         let e=visible[row]
         let body=NSTextField(labelWithString:String(e.text.prefix(180)).replacingOccurrences(of:"\n",with:" ↵ "))
         body.font = .systemFont(ofSize:14,weight:.medium);body.lineBreakMode = .byTruncatingTail
-        let date=e.date.formatted(date:.abbreviated,time:.shortened)
+        let date=e.date.formatted(.dateTime.month(.abbreviated).day().year().hour().minute().locale(Locale(identifier:"en")))
         let meta=NSTextField(labelWithString:date + (e.source.map { "  ·  \($0)" } ?? ""))
         meta.font = .systemFont(ofSize:10);meta.textColor = .secondaryLabelColor;meta.lineBreakMode = .byTruncatingMiddle
         let stack=NSStackView(views:[body,meta]);stack.orientation = .vertical;stack.alignment = .leading;stack.spacing=4;stack.edgeInsets=NSEdgeInsets(top:8,left:8,bottom:6,right:8)
@@ -165,9 +165,9 @@ final class MainWindow: NSWindowController, NSSearchFieldDelegate, NSTableViewDa
     private func selectionChanged() {
         if visible.indices.contains(table.selectedRow) {
             let entry=visible[table.selectedRow];detail.string=entry.text
-            detailMeta.stringValue="\(entry.text.count) karakter · " + entry.date.formatted(date:.abbreviated,time:.shortened)
+            detailMeta.stringValue="\(entry.text.count) characters · " + entry.date.formatted(.dateTime.month(.abbreviated).day().year().hour().minute().locale(Locale(identifier:"en")))
         } else { detail.string="";detailMeta.stringValue="" }
-        remove.isEnabled = !table.selectedRowIndexes.isEmpty;remove.title=table.selectedRowIndexes.count>1 ? "\(table.selectedRowIndexes.count) kaydı sil" : "Seçileni sil" }
+        remove.isEnabled = !table.selectedRowIndexes.isEmpty;remove.title=table.selectedRowIndexes.count>1 ? "Delete \(table.selectedRowIndexes.count) items" : "Delete selected" }
     private func moveSelection(_ delta:Int) {
         guard !visible.isEmpty else { return }
         let row=min(visible.count-1,max(0,table.selectedRow+delta));table.selectRowIndexes(IndexSet(integer:row),byExtendingSelection:false);table.scrollRowToVisible(row)

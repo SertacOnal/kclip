@@ -5,10 +5,10 @@ public enum VaultError: Error, LocalizedError {
     case invalidFile, unsafePath, tooLarge, unavailableKey
     public var errorDescription: String? {
         switch self {
-        case .invalidFile: return "Kasa okunamadı veya doğrulanamadı. Mevcut dosya korunuyor."
-        case .unsafePath: return "Kasa konumu güvenli bir normal dosya/dizin değil."
-        case .tooLarge: return "Kasa boyutu güvenlik sınırını aşıyor."
-        case .unavailableKey: return "Kasa anahtarına erişilemiyor. Geçmiş korunuyor."
+        case .invalidFile: return "The vault could not be read or authenticated. The existing file has been preserved."
+        case .unsafePath: return "The vault path is not a safe regular file or directory."
+        case .tooLarge: return "The vault exceeds the safety size limit."
+        case .unavailableKey: return "The vault key is unavailable. Your history has been preserved."
         }
     }
 }

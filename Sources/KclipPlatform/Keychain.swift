@@ -5,7 +5,7 @@ import KclipCore
 
 public struct KeychainFailure: Error, LocalizedError {
     public let status: OSStatus
-    public var errorDescription: String? { "Login Keychain erişimi başarısız (\(status)). Şifreli geçmiş değiştirilmedi. Anahtar kaybolduysa geçmiş kurtarılamaz." }
+    public var errorDescription: String? { "Login Keychain access failed (\(status)). Your encrypted history has not been changed. History cannot be recovered if the key is lost." }
 }
 /// Explicitly selected local backend. Not the Data Protection Keychain and not device-bound.
 public final class KeychainKey {
@@ -29,10 +29,10 @@ public final class KeychainKey {
         let trustStatus=SecTrustedApplicationCreateFromPath(nil,&trusted)
         guard trustStatus == errSecSuccess,let trusted else { throw KeychainFailure(status:trustStatus) }
         var access: SecAccess?
-        let accessStatus=SecAccessCreate("kclip şifreli pano anahtarı" as CFString,[trusted] as CFArray,&access)
+        let accessStatus=SecAccessCreate("kclip encrypted clipboard key" as CFString,[trusted] as CFArray,&access)
         guard accessStatus == errSecSuccess,let access else { throw KeychainFailure(status:accessStatus) }
         var add=query
-        add[kSecAttrLabel as String]="kclip — şifreli geçmiş"
+        add[kSecAttrLabel as String]="kclip — encrypted history"
         add[kSecAttrAccess as String]=access
         add[kSecValueData as String]=bytes
         let added=SecItemAdd(add as CFDictionary,nil)

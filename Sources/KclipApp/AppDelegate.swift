@@ -61,38 +61,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func makeMenu() {
         statusItem=NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
         statusItem.button?.image=Brand.image(size:20)
-        statusItem.button?.toolTip="kclip · Şifreli pano geçmişi"
+        statusItem.button?.toolTip="kclip · Encrypted clipboard history"
         let menu=NSMenu()
-        let show=NSMenuItem(title:"kclip’i aç",action:#selector(showMain),keyEquivalent:"");show.target=self;menu.addItem(show)
+        let show=NSMenuItem(title:"Open kclip",action:#selector(showMain),keyEquivalent:"");show.target=self;menu.addItem(show)
         pauseItem=NSMenuItem(title:"",action:#selector(toggleCapture),keyEquivalent:"");pauseItem.target=self;menu.addItem(pauseItem)
-        retryItem=NSMenuItem(title:"Kayıt hatası · Yeniden dene…",action:#selector(retryCapture),keyEquivalent:"");retryItem.target=self;menu.addItem(retryItem)
+        retryItem=NSMenuItem(title:"Save error · Retry…",action:#selector(retryCapture),keyEquivalent:"");retryItem.target=self;menu.addItem(retryItem)
         menu.addItem(.separator())
-        let settings=NSMenuItem(title:"Ayarlar…",action:#selector(showSettings),keyEquivalent:",");settings.target=self;menu.addItem(settings)
-        let clear=NSMenuItem(title:"Tüm geçmişi sil…",action:#selector(clearHistory),keyEquivalent:"");clear.target=self;menu.addItem(clear)
+        let settings=NSMenuItem(title:"Settings…",action:#selector(showSettings),keyEquivalent:",");settings.target=self;menu.addItem(settings)
+        let clear=NSMenuItem(title:"Delete all history…",action:#selector(clearHistory),keyEquivalent:"");clear.target=self;menu.addItem(clear)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title:"kclip’ten çık",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q"))
+        menu.addItem(NSMenuItem(title:"Quit kclip",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q"))
         statusItem.menu=menu;updateMenu()
     }
     private func updateMenu() {
-        pauseItem?.title=prefs.enabled ? "İzlemeyi duraklat" : "İzlemeyi başlat"
+        pauseItem?.title=prefs.enabled ? "Pause recording" : "Start recording"
         retryItem?.isHidden=session.failure == nil
         statusItem?.button?.image=Brand.image(size:20,warning:session.failure != nil)
-        statusItem?.button?.toolTip=session.failure == nil ? "kclip · Şifreli pano geçmişi" : "Kayıt başarısız; izleme durdu. kclip’i açıp yeniden deneyin."
+        statusItem?.button?.toolTip=session.failure == nil ? "kclip · Encrypted clipboard history" : "Saving failed; recording stopped. Open kclip and try again."
     }
     private func makeApplicationMenu() {
         let menu=NSMenu()
         let appItem=NSMenuItem();let appMenu=NSMenu(title:"kclip")
-        let settingsItem=NSMenuItem(title:"Ayarlar…",action:#selector(showSettings),keyEquivalent:",");settingsItem.target=self;appMenu.addItem(settingsItem)
+        let settingsItem=NSMenuItem(title:"Settings…",action:#selector(showSettings),keyEquivalent:",");settingsItem.target=self;appMenu.addItem(settingsItem)
         appMenu.addItem(.separator())
-        let quit=NSMenuItem(title:"kclip’ten çık",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q");quit.target=NSApp;appMenu.addItem(quit)
+        let quit=NSMenuItem(title:"Quit kclip",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q");quit.target=NSApp;appMenu.addItem(quit)
         appItem.submenu=appMenu;menu.addItem(appItem)
-        let editItem=NSMenuItem();let edit=NSMenu(title:"Düzen")
-        for (title,selector,key) in [("Kes","cut:","x"),("Kopyala","copy:","c"),("Yapıştır","paste:","v"),("Tümünü seç","selectAll:","a")] {
+        let editItem=NSMenuItem();let edit=NSMenu(title:"Edit")
+        for (title,selector,key) in [("Cut","cut:","x"),("Copy","copy:","c"),("Paste","paste:","v"),("Select All","selectAll:","a")] {
             edit.addItem(NSMenuItem(title:title,action:NSSelectorFromString(selector),keyEquivalent:key))
         }
         editItem.submenu=edit;menu.addItem(editItem)
-        let windowItem=NSMenuItem();let windowMenu=NSMenu(title:"Pencere")
-        windowMenu.addItem(NSMenuItem(title:"Kapat",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w"))
+        let windowItem=NSMenuItem();let windowMenu=NSMenu(title:"Window")
+        windowMenu.addItem(NSMenuItem(title:"Close",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w"))
         windowItem.submenu=windowMenu;menu.addItem(windowItem);NSApp.mainMenu=menu
     }
     private func userSessionAvailable() -> Bool {
@@ -137,7 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             readable=session.attempt { entries=try repository.read() }
         }
         guard session.check(available:userSessionAvailable()) else { return }
-        let text=session.failure.map { "Kayıt durdu. Bazı metinler kaydedilmemiş olabilir. " + $0 } ?? shortcutNotice ?? (prefs.enabled ? "İzleme açık · \(entries.count) kayıt · AES-256-GCM + login Keychain · \(prefs.shortcut.label)" : "İzleme kapalı. Başlatınca yalnızca yeni kopyalanan metinler kaydedilir.")
+        let text=session.failure.map { "Recording stopped. Some text may not have been saved. " + $0 } ?? shortcutNotice ?? (prefs.enabled ? "Recording on · \(entries.count) items · AES-256-GCM + login Keychain · \(prefs.shortcut.label)" : "Recording is off. Start recording to save newly copied text.")
         mainWindow.update(entries:entries,message:text,tracking:prefs.enabled,readable:readable,failed:session.failure != nil)
         updateMenu()
     }
@@ -164,9 +164,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func toggleCapture() {
         guard session.check(available:userSessionAvailable()) else { return }
         if prefs.enabled { prefs.enabled=false;monitor.reset();refresh();return }
-        let alert=NSAlert();alert.messageText="Pano geçmişini başlat?"
-        alert.informativeText="Yeni kopyalanan metinler bu Mac’te şifreli saklanır. Anahtar login Keychain’de tutulur; macOS izin isteyebilir. Hassas olarak işaretlenmeyen parolalar da kaydedilebilir. Ağ erişimi ve bulut yoktur. İlk sürüm yalnızca metin kaydeder."
-        alert.addButton(withTitle:"İzlemeyi başlat");alert.addButton(withTitle:"Vazgeç")
+        let alert=NSAlert();alert.messageText="Start clipboard history?"
+        alert.informativeText="Newly copied text is stored encrypted on this Mac. The key is stored in your login Keychain; macOS may ask for permission. Passwords that are not marked as sensitive may also be saved. There is no network or cloud access. This version saves text only."
+        alert.addButton(withTitle:"Start recording");alert.addButton(withTitle:"Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         keyInteraction=true;defer { keyInteraction=false }
         let ready=session.attempt { _ = try repository.read() }
@@ -180,9 +180,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     @objc private func clearHistory() {
         guard session.check(available:userSessionAvailable()) else { return }
-        let alert=NSAlert();alert.alertStyle = .warning;alert.messageText="Tüm geçmiş silinsin mi?"
-        alert.informativeText="Bütün kayıtlar şifreli kasadan kaldırılır. Bu işlem geri alınamaz. Sistem panosu ve Time Machine yedekleri değişmez."
-        alert.addButton(withTitle:"Tüm geçmişi sil");alert.addButton(withTitle:"Vazgeç")
+        let alert=NSAlert();alert.alertStyle = .warning;alert.messageText="Delete all history?"
+        alert.informativeText="All entries will be removed from the encrypted vault. This cannot be undone. Your system clipboard and Time Machine backups will not be changed."
+        alert.addButton(withTitle:"Delete all history");alert.addButton(withTitle:"Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         perform { try repository.clear() }
     }
@@ -202,9 +202,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     private func resetVault() {
         guard session.check(available:userSessionAvailable()) else { return }
-        let alert=NSAlert();alert.alertStyle = .critical;alert.messageText="Kasayı ve anahtarını kalıcı sil?"
-        alert.informativeText="Bu seçenek kayıp anahtar veya bozuk kasa içindir. Eski geçmiş kurtarılamaz. İzleme kapatılır; yeniden başlatınca yeni bir anahtar oluşturulur."
-        alert.addButton(withTitle:"Kasayı sıfırla");alert.addButton(withTitle:"Vazgeç")
+        let alert=NSAlert();alert.alertStyle = .critical;alert.messageText="Permanently delete the vault and its key?"
+        alert.informativeText="Use this option if your key is lost or the vault is damaged. Previous history cannot be recovered. Recording will be turned off; a new key will be created when you start recording again."
+        alert.addButton(withTitle:"Reset vault");alert.addButton(withTitle:"Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         prefs.enabled=false;mainWindow.forget();monitor.reset()
         _ = session.retry {

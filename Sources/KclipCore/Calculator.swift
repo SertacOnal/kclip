@@ -4,10 +4,10 @@ public enum CalculationError: Error, LocalizedError {
     case invalid, limit, divisionByZero, overflow
     public var errorDescription: String? {
         switch self {
-        case .invalid: return "Geçerli bir işlem yazın."
-        case .limit: return "İfade çok uzun veya çok iç içe."
-        case .divisionByZero: return "Sıfıra bölünemez."
-        case .overflow: return "Sonuç sayı sınırını aşıyor."
+        case .invalid: return "Enter a valid expression."
+        case .limit: return "The expression is too long or nested too deeply."
+        case .divisionByZero: return "Cannot divide by zero."
+        case .overflow: return "The result exceeds the supported number range."
         }
     }
 }
