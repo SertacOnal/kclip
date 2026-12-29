@@ -1,11 +1,13 @@
 import AppKit
 import CryptoKit
+import Sparkle
 import KclipCore
 import KclipPlatform
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let prefs=Preferences()
     private let directPaste=DirectPaste()
+    private let updater=SPUStandardUpdaterController(startingUpdater:false,updaterDelegate:nil,userDriverDelegate:nil)
     private var pasteSelection=UUID()
     private var requestedPasteAccess=false
     private let recording=RecordingSchedule()
@@ -36,6 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         makeMenu()
         makeApplicationMenu()
+        updater.startUpdater()
+        updater.updater.sendsSystemProfile=false
         directPaste.sessionAvailable={ [weak self] in
             guard let self else {return false}
             return self.session.check(available:self.userSessionAvailable())
@@ -270,7 +274,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             controller.onDirectPastePermission={ [weak self] in self?.enableDirectPaste() }
             controller.onRecordingControl={ [weak self] anchor in self?.showRecordingMenu(anchor) }
             controller.updateRecording(recordingSummary)
-            controller.onUpdateStarted={ NSApp.terminate(nil) }
+            controller.onCheckUpdates={ [weak self] in self?.updater.checkForUpdates(nil) }
             controller.onReset={ [weak self] in self?.resetVault() }
             settings=controller
         }

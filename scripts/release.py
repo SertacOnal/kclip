@@ -50,7 +50,7 @@ def package(version, profile, provenance, staging):
         manifest = json.loads(manifest_path.read_text())
         if any(manifest.get(k) != v for k, v in provenance.items()) or manifest['sha256'] != file_digest(archive):
             raise ValueError('Existing artifact does not match source/build/checksum')
-        for name in ('SHA256SUMS', 'kclip.rb'):
+        for name in ('SHA256SUMS', 'kclip.rb', 'appcast.xml'):
             if manifest.get('files', {}).get(name) != file_digest(output / name):
                 raise ValueError('Package metadata changed: ' + name)
         print('Reusing verified package:', archive, flush=True)
@@ -126,8 +126,9 @@ def package(version, profile, provenance, staging):
     end
     '''
     (output / 'kclip.rb').write_text(textwrap.dedent(cask))
+    run(sys.executable, 'scripts/sparkle-feed.py', partial, version, str(provenance['build']), output / 'appcast.xml')
     save(manifest_path, dict(provenance, sha256=digest, submission_id=submission_id,
-                             files={name: file_digest(output / name) for name in ('SHA256SUMS', 'kclip.rb')}))
+                             files={name: file_digest(output / name) for name in ('SHA256SUMS', 'kclip.rb', 'appcast.xml')}))
     partial.replace(archive)
     print('Verified release artifacts prepared in', output)
     print('No GitHub release or Homebrew tap was published.')

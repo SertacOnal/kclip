@@ -12,7 +12,7 @@ Bu backend, ThisDeviceOnly/Secure Enclave cihaz bağı sağlamaz. Şifreli geçm
 
 ## Çalışırken
 
-- App Sandbox açık, network.client/network.server yetkileri yoktur. Kendi web sunucusu, telemetri, analiz SDK’sı, uzaktan script veya güncelleyici yoktur.
+- App Sandbox açık, network.client/network.server yetkileri yoktur. Kendi web sunucusu, telemetri, analiz SDK’sı, uzaktan script yoktur; ayrı Sparkle güncelleme süreçleri aşağıda açıklanmıştır.
 - Ekran kilidi, uyku ve kullanıcı oturumu değişiminde arayüz kapanır; kayıt durur; görüntülenen kayıtlar bırakılır. İşletim sistemi oturum durumu ayrıca kontrol edilir. Kilit açılınca panoda bekleyen eski içerik kaydedilmez.
 - Anahtar önbelleğe alınmaz; her kasa işlemi Keychain üzerinden anahtarı alır. Pencere kapalıyken çözümlenmiş geçmiş yalnızca işlem süresince kullanılır. Swift/OS bellek kopyalarının sıfırlanması, swap/crash dump içeriğinin yokluğu garanti edilmez.
 - Genel pano başka uygulamalarca okunabilir. Kullanıcı seçilen kaydı panoya kopyaladığında içerik tekrar sistem panosundadır. kclip bunu tüm uygulamalardan gizleyemez.
@@ -25,7 +25,7 @@ Silme şifreli kasayı günceller. Diskin APFS snapshot’ları, Time Machine, S
 
 Keychain anahtarı kaybolursa kurtarma parolası yoktur. Hata durumunda mevcut kasa korunur. “Kilitli / bozuk kasayı sıfırla” ayrı açık onayla dosyayı ve Keychain öğesini siler, izlemeyi kapatır. Bu işlem eski geçmişi kurtarmaz.
 
-Açık kullanıcı oturumunu/işletim sistemini ele geçiren kötü amaçlı yazılım, yetkili ekran kaydı, aynı kullanıcıyla dosya değiştirme ve güvenilmeyen build zinciri kapsam dışında kalan risklerdir. “Hiçbir şekilde çalınamaz” garantisi verilmez. Bağımlılık bulunmaması, açık kaynak ve sandbox riski azaltır; mutlak güvenlik oluşturmaz.
+Açık kullanıcı oturumunu/işletim sistemini ele geçiren kötü amaçlı yazılım, yetkili ekran kaydı, aynı kullanıcıyla dosya değiştirme ve güvenilmeyen build zinciri kapsam dışında kalan risklerdir. “Hiçbir şekilde çalınamaz” garantisi verilmez. Açık kaynak ve sandbox riski azaltır; mutlak güvenlik oluşturmaz.
 
 ## Doğrulama
 
@@ -52,6 +52,12 @@ The XPC helper cannot reliably obtain the interactive session through CGSessionC
 
 The distribution certificate identifies the publisher; it is never used to encrypt clipboard history. Each macOS account's vault uses independently generated random key material in its own non-synchronizing login Keychain entry. Ordinary reinstall/upgrade preserves that key. The release pipeline rejects ad-hoc/non-Developer-ID signatures and requires Apple's notarization acceptance before producing the final package. No signing private key, vault key or notarization credential belongs in the repository or release artifact. The initial signed release has been installed and its direct-paste behavior confirmed by the owner. Homebrew adoption and a 0.1.0 → 0.1.1 upgrade are verified on the maintainer’s Mac; history remained available and direct-paste permission remained Allowed. Clean-account permission behavior and other macOS versions still need separate validation.
 
-## User-initiated Homebrew actions
+## In-app updates
 
-Settings includes signed, bundled Terminal commands for checking/updating kclip. The GUI app and paste helper retain their network restrictions. Only after an explicit button click does Terminal run the fixed Homebrew commands outside the app sandbox; Homebrew itself has network access and performs its normal package verification. No clipboard text, history file or Keychain data is passed to Terminal. The scripts refresh Homebrew metadata and upgrade only SertacOnal/tap/kclip, never bypass Gatekeeper, and never force-replace conflicting manual installations. Terminal displays all progress/errors. A successful update opens the installed app again.
+Settings uses Sparkle 2.11.1, pinned to the official binary package SHA256. Terminal command launch was removed because macOS rejected it. The clipboard GUI retains App Sandbox without the network-client entitlement. Sparkle's bundled downloader and installer services perform network transfer and installation separately; these prebuilt services are not App Sandbox restricted. They are trusted publisher-signed code, not a guarantee that every subprocess is network isolated. The existing paste helper still enforces its network/vault deny profile.
+
+The GUI receives only the two Sparkle installer Mach-lookup exceptions (`local.kclip-spks`, `local.kclip-spki`). Clipboard history and the per-user vault key are not passed to Sparkle. No system-profile sending or automatic checks are enabled; the user starts a check in Settings. GitHub necessarily sees update download requests, including normal network metadata such as IP address.
+
+Updates are served over HTTPS from GitHub Releases. Both the appcast and the ZIP are signed using Sparkle's Ed25519 tools and a separate publisher key stored in the maintainer's login Keychain (`kclip-updates`). Only its public key is embedded in the app. The app requires a signed feed, matching feed bundle identifier, and archive verification before extraction; updated code also uses Developer ID signing and notarization. A compromised publisher/build chain remains a risk. The public feed signature is verified by the release tooling after generation.
+
+Homebrew is still supported. Sparkle updates the application bundle, not Homebrew's receipt or the history/key store. A subsequent Homebrew upgrade may reinstall the current bundle; avoid simultaneous update operations.

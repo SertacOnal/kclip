@@ -153,3 +153,9 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Homebrew performed a real 0.1.0 → 0.1.1 upgrade. Installed signature/staple/Gatekeeper checks pass. Native Settings shows Version 0.1.1 (build 2) in General and Updates.
 - Check for Updates opened Terminal successfully; Terminal's UI is blocked by the automation tool, so its displayed result was not inspected. Update & Quit closed the app and a new app process appeared, consistent with the successful script's reopen path. Settings reopened correctly; Direct paste remains Allowed and recording remains on. Existing history loaded without renewed Keychain authorization.
 - The actual version upgrade was via Homebrew CLI; the new Settings update action was exercised on the already-current version. No claim of a newer-version Settings-triggered upgrade yet.
+
+## GitHub-based in-app update replacement
+
+- User rejected a manual Terminal workaround and requested fully automatic installation based on GitHub releases. The helper-mediated Terminal attempt did not produce a startup receipt and was not published; its source changes were reverted.
+- Removed Terminal actions and added pinned Sparkle 2.11.1 with separate downloader/installer services, retaining the GUI network sandbox. Settings now invokes the standard in-app update window. Added signed appcast creation/upload and publisher-key matching checks to the one-command release.
+- A separate Sparkle signing key was generated directly in login Keychain; no private key exported. The application embeds only its public key.

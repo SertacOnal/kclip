@@ -158,6 +158,12 @@ def main():
         raise ValueError('Configured signing identity is not available in Keychain.')
     run('xcrun', 'notarytool', 'history', '--keychain-profile', env['KCLIP_NOTARY_PROFILE'],
         '--output-format', 'json', capture=True)
+    import plistlib
+    if not (ROOT / '.build/artifacts/kclip/Sparkle/bin/generate_keys').exists():
+        run('swift', 'package', 'resolve')
+    sparkle_key = run(ROOT / '.build/artifacts/kclip/Sparkle/bin/generate_keys', '--account', 'kclip-updates', '-p', capture=True)
+    if sparkle_key != plistlib.loads((ROOT / 'Resources/Info.plist').read_bytes())['SUPublicEDKey']:
+        raise ValueError('Sparkle signing key does not match the app')
     if args.check:
         print(f'Preflight passed: {tag}, build {args.build}, commit {commit[:12]}. No publication performed.')
         return
@@ -182,7 +188,7 @@ def main():
             raise ValueError('Artifact provenance does not match this release.')
         archive = output / f'kclip-{version}-arm64.zip'
         if manifest['sha256'] != digest(archive): raise ValueError('Artifact checksum mismatch')
-        for name in ('SHA256SUMS', 'kclip.rb'):
+        for name in ('SHA256SUMS', 'kclip.rb', 'appcast.xml'):
             if manifest.get('files', {}).get(name) != digest(output / name):
                 raise ValueError('Package metadata mismatch: ' + name)
         notes = state_path.parent / 'notes.md'
@@ -201,7 +207,7 @@ def main():
         else:
             run('git', 'tag', tag, commit)
         run('git', 'push', 'origin', f'refs/tags/{tag}')
-        release = publish_assets(tag, [archive, output / 'SHA256SUMS'], notes)
+        release = publish_assets(tag, [archive, output / 'SHA256SUMS', output / 'appcast.xml'], notes)
         tap = state_path.parent / 'tap'
         if not tap.exists(): run('gh', 'repo', 'clone', TAP, tap)
         check_origin(tap, TAP)

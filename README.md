@@ -2,7 +2,7 @@
 
 # kclip
 
-A lightweight, native macOS clipboard history app. Search your copied text, press Return, and paste into your previous app. Built with Swift and AppKit, with no third-party dependencies, telemetry, cloud sync, or application network access.
+A lightweight, native macOS clipboard history app. Search your copied text, press Return, and paste into your previous app. Built with Swift and AppKit, with no telemetry or cloud sync. Sparkle handles verified updates in a separate downloader; the clipboard app has no network-client entitlement.
 
 ## Install
 
@@ -37,9 +37,11 @@ brew update
 brew upgrade --cask SertacOnal/tap/kclip
 ```
 
-Settings → Updates displays the current version/build and offers **Check for Updates…** and **Update & Quit…**. These open Terminal to run Homebrew. The check prints its result there; update quits kclip and reopens it after success. Homebrew must already be installed. Errors remain visible in Terminal, and no other installed packages are upgraded.
+**Settings → Updates → Check for Updates…** checks the latest GitHub release inside the app. If an update is available, the update window downloads it, verifies its signature, and offers installation/relaunch. Terminal and Homebrew are not required for this flow. Checks are user-initiated; no system profile is sent.
 
-Updates are delivered through the [project's Homebrew tap](https://github.com/SertacOnal/homebrew-tap), not an in-app updater. History and the per-user Keychain key are preserved. macOS may require permission again after a signing-identity change; ordinary releases retain the publisher and bundle identity.
+Both the update archive and the GitHub-hosted appcast are signed with the publisher's Sparkle key, separate from each user's history key. The application also retains Developer ID signing and Apple notarization. History is preserved. macOS may still request authorization for protected installation locations or changed permissions.
+
+Homebrew remains an alternative. In-app updates do not rewrite Homebrew's package receipt, so its recorded version may lag the app; a later `brew upgrade` reconciles the installed package. Avoid running both update methods at the same time.
 
 ```sh
 brew uninstall --cask SertacOnal/tap/kclip
@@ -71,7 +73,7 @@ The output is `dist/kclip.app`. Builds are ad-hoc signed unless a signing identi
 Maintainers with signing credentials configured can publish committed changes from `main` with:
 
 ```sh
-python3 scripts/publish.py 0.1.2 --build 3
+python3 scripts/publish.py 0.1.4 --build 5
 ```
 
 This runs tests, Developer ID signing, Apple notarization, GitHub Release publication and the Homebrew tap update. Use a new version/build each time; rerun the same command to resume an interrupted publication. `--check` performs preflight only. See [the release runbook](docs/RELEASING.md) for prerequisites and recovery.

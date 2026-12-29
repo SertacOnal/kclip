@@ -7,10 +7,10 @@ Status: publisher Developer ID signing and local notarization credentials verifi
 Commit the intended changes on `main`, then run from the kclip checkout:
 
 ```sh
-python3 scripts/publish.py 0.1.2 --build 3
+python3 scripts/publish.py 0.1.4 --build 5
 ```
 
-Choose a new `x.y.z` version and an increasing integer build (1–9999). The example is the next version after 0.1.1/build 2, not a release already published. Optional `--notes work/release-notes.md` uses your release notes; otherwise commit subjects since the latest release are used. Review commit subjects before publishing because they become public release notes.
+Choose a new `x.y.z` version and an increasing integer build (1–9999). The example is the next version after 0.1.3/build 4, not a release already published. Optional `--notes work/release-notes.md` uses your release notes; otherwise commit subjects since the latest release are used. Review commit subjects before publishing because they become public release notes.
 
 This command checks the clean source tree, branch, configured repository, GitHub push permissions, local signing identity and notarization credentials. It runs the release-tool regression tests and app core tests, builds and signs, waits for Apple notarization, staples and checks Gatekeeper, pushes the exact source commit and tag, verifies uploads in a draft GitHub Release, publishes it and updates the public Homebrew Cask after style/online audit. It uses a dedicated tap clone under ignored `work/`; other local tap checkouts and the installed app are untouched. The temporary audit Cask is explicitly trusted for Homebrew 7, then untrusted and untapped when the audit ends.
 
@@ -19,7 +19,7 @@ Prerequisites: Apple Silicon macOS, Command Line Tools, Python 3.9+, `gh`, Homeb
 Read-only preflight (no build, notarization submission or publication):
 
 ```sh
-python3 scripts/publish.py 0.1.2 --build 3 --check
+python3 scripts/publish.py 0.1.4 --build 5 --check
 ```
 
 ### Resume and failure behavior
@@ -116,3 +116,13 @@ gh release create v0.1.0 dist/releases/0.1.0/kclip-0.1.0-arm64.zip dist/releases
 ```
 
 Copy the generated `kclip.rb` into `Casks/kclip.rb` in the tap, run `brew style --cask SertacOnal/tap/kclip` and `brew audit --cask --online SertacOnal/tap/kclip`, then commit and push the tap. Users receive the new version with `brew update` followed by `brew upgrade --cask SertacOnal/tap/kclip`. Do not reuse a version or overwrite published assets. Existing matching manual installations can be registered with `brew install --cask --adopt SertacOnal/tap/kclip`.
+
+## Sparkle / GitHub in-app updates
+
+Sparkle 2.11.1 is pinned as a checksummed SwiftPM binary target. `build.sh` embeds and signs its nested tools before signing the host. Do not remove the downloader/installer services or broaden the GUI's network entitlement.
+
+One-time publisher setup on a new signing Mac: `swift package resolve`, then `.build/artifacts/kclip/Sparkle/bin/generate_keys --account kclip-updates`. The key stays in login Keychain. Preserve the existing key when migrating; do not silently generate a replacement. The printed public key must match `SUPublicEDKey` in Resources/Info.plist. Never export private material into Git or a release.
+
+The release script signs the notarized archive and generates a signed `appcast.xml` using Sparkle's tools; both signatures are verified locally. `publish.py` uploads the ZIP, SHA256SUMS and appcast together to the draft before publishing. Installed apps use `https://github.com/SertacOnal/kclip/releases/latest/download/appcast.xml`; every future latest release must include its signed appcast. The feed uses CFBundleVersion as the increasing update version and the human-readable semantic version as shortVersionString.
+
+The unsigned-feed and Terminal-launch approaches are not used. User-triggered updates run fully inside the app, with standard Sparkle download/install/relaunch UI. Homebrew tap updates remain part of the same publication command.

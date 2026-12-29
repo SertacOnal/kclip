@@ -75,6 +75,7 @@ class PublicationTests(unittest.TestCase):
             if args[:3] == ('xcrun', 'notarytool', 'info'):
                 return json.dumps({'id': 'known-id', 'name': submission.name, 'status': status})
             if args[0] == 'ditto': Path(args[-1]).write_bytes(b'notarized zip')
+            if len(args) > 1 and args[1] == 'scripts/sparkle-feed.py': Path(args[-1]).write_bytes(b'signed feed')
             return ''
         return staging, provenance, commands, execute
 

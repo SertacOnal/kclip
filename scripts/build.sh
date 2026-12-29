@@ -25,9 +25,12 @@ cp "$BIN/KclipPasteService" "$SERVICE/Contents/MacOS/kclip-paste"
 cp Resources/PasteService-Info.plist "$SERVICE/Contents/Info.plist"
 
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-mkdir -p "$APP/Contents/Resources/Updates"
-cp Resources/Updates/* "$APP/Contents/Resources/Updates/"
-chmod +x "$APP/Contents/Resources/Updates/"*.command
+# Remove obsolete Terminal actions from previous local builds.
+rm -rf "$APP/Contents/Resources/Updates"
+mkdir -p "$APP/Contents/Frameworks"
+ditto .build/artifacts/kclip/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
+cp .build/artifacts/kclip/Sparkle/LICENSE "$APP/Contents/Resources/Sparkle-LICENSE.txt"
+python3 scripts/sign-sparkle.py "$APP/Contents/Frameworks/Sparkle.framework" "$SIGN_IDENTITY"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 python3 scripts/bundle-version.py "$APP" "$SERVICE"
 if [ "$SIGN_IDENTITY" = - ]; then

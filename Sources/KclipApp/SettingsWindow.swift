@@ -27,8 +27,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let startupStatus=NSTextField(wrappingLabelWithString:"")
     private var permissionCheck=UUID()
     var onReset: (()->Void)?
-    var onUpdateStarted: (()->Void)?
-    private var openingTerminal=false
+    var onCheckUpdates: (()->Void)?
     init() {
         let window=NSWindow(contentRect:NSRect(x:0,y:0,width:840,height:760),styleMask:[.titled,.closable],backing:.buffered,defer:false)
         window.appearance=NSAppearance(named:.darkAqua);window.backgroundColor=Brand.surface
@@ -137,16 +136,13 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             card([resetRow,text("For a lost key or a damaged vault. Resetting permanently deletes the vault and its key. You will be asked to confirm.",11,.regular,true)])
         ],spacing:16)
         let checkUpdate=NSButton(title:"Check for Updates…",target:self,action:#selector(checkForUpdates))
-        checkUpdate.bezelStyle = .rounded
-        let installUpdate=NSButton(title:"Update & Quit…",target:self,action:#selector(installUpdate))
-        installUpdate.bezelStyle = .rounded;installUpdate.contentTintColor=Brand.violet
-        let updateActions=NSStackView(views:[checkUpdate,installUpdate,NSView()]);updateActions.spacing=12
+        checkUpdate.bezelStyle = .rounded;checkUpdate.contentTintColor=Brand.violet
         let updates=vertical([
-            heading("Updates","Keep kclip up to date with Homebrew."),
+            heading("Updates","Get the latest kclip release from GitHub."),
             card([text("kclip",18,.semibold),text("Version \(version) (build \(build))",14,.medium)],tinted:true),
-            card([text("Homebrew updates",15,.semibold),text("Check for Updates opens Terminal and displays the latest and installed versions. Update & Quit closes kclip, runs its Homebrew upgrade, then reopens the app on success.",12,.regular,true),updateActions]),
-            card([text("Your history stays local",13,.semibold),text("Only Terminal and Homebrew access the network for this action. kclip keeps its network sandbox. Updates preserve your encrypted history and Keychain key.",12,.regular,true)]),
-            text("Homebrew must be installed. A matching manual installation can be adopted; if Homebrew reports a conflict, it leaves the app unchanged. Progress and errors appear in Terminal.",11,.regular,true)
+            card([text("Updates from GitHub",15,.semibold),text("Check the latest published release. If a newer version is available, you can download, install and relaunch here without opening Terminal.",12,.regular,true),checkUpdate]),
+            card([text("Signed updates. Local history.",13,.semibold),text("Updates and the release feed are signed and verified before installation. Your encrypted history stays on this Mac. A separate downloader checks GitHub; the clipboard app keeps its network sandbox.",12,.regular,true)]),
+            text("Checks run only when you request them. Homebrew remains available as an alternative installation and update method.",11,.regular,true)
         ],spacing:16)
         pages=[general,history,privacy,permissions,updates]
         for page in pages {
@@ -169,27 +165,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         }
     }
     func updateRecording(_ summary:String) { recordingControl.title=String(summary.prefix(100)) + " ▾";recordingControl.toolTip=summary }
-    @objc private func checkForUpdates() { openHomebrewAction(update:false) }
-    @objc private func installUpdate() { openHomebrewAction(update:true) }
-    private func openHomebrewAction(update:Bool) {
-        guard !openingTerminal else { return }
-        let name=update ? "Update-kclip" : "Check-for-Updates"
-        guard let script=Bundle.main.url(forResource:name,withExtension:"command",subdirectory:"Updates"),
-              let terminal=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Terminal") else {
-            message.stringValue="Could not find Terminal or the bundled update command.";return
-        }
-        openingTerminal=true
-        message.stringValue="Opening Terminal…"
-        let configuration=NSWorkspace.OpenConfiguration();configuration.activates=true
-        NSWorkspace.shared.open([script],withApplicationAt:terminal,configuration:configuration) { [weak self] _,error in
-            DispatchQueue.main.async {
-                guard let self else { return };self.openingTerminal=false
-                if let error { self.message.stringValue="Could not open Terminal: " + error.localizedDescription }
-                else if update { self.onUpdateStarted?() }
-                else { self.message.stringValue="The update check is running in Terminal. Its result will appear there." }
-            }
-        }
-    }
+    @objc private func checkForUpdates() { onCheckUpdates?() }
     @objc private func recordingPressed() { onRecordingControl?(recordingControl) }
     func acceptShortcut(_ shortcut:Shortcut) {
         do {
