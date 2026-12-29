@@ -1,52 +1,69 @@
+<p align="center"><img src="Resources/AppIcon.iconset/icon_128x128@2x.png" width="112" alt="kclip icon"></p>
+
 # kclip
 
-Hafif, ağ erişimi olmayan macOS pano geçmişi. Swift/AppKit ile yazılmıştır; harici paket, Electron, web sunucusu veya Docker kullanmaz.
+A lightweight, native macOS clipboard history app. Search your copied text, press Return, and paste into your previous app. Built with Swift and AppKit, with no third-party dependencies, telemetry, cloud sync, or application network access.
 
-## Çalıştırma
+## Install
 
-macOS 13+ ve Apple Command Line Tools gerekir.
+Requires an **Apple Silicon Mac running macOS 13 or later**. The initial release has been tested on macOS 27.2.1; older supported versions have not yet been tested on devices. Intel binaries are not available.
 
 ```sh
-./scripts/build.sh
-open dist/kclip.app
+brew install --cask SertacOnal/tap/kclip
+open /Applications/kclip.app
 ```
 
-`dist/kclip.app` uygulamasını Applications klasörüne taşıyabilirsiniz. Otomatik başlatmayı etkinleştirmeden önce uygulamayı kalıcı konumuna yerleştirin. Yerel build ad-hoc imzalıdır; App Store/Developer ID dağıtımı veya notarization değildir. `KCLIP_SIGN_IDENTITY` ile kendi uygun imzanız kullanılabilir.
+Or download the signed, notarized ZIP from [GitHub Releases](https://github.com/SertacOnal/kclip/releases/latest) and move `kclip.app` into Applications.
 
-Kayıt **varsayılan olarak açıktır**; yalnızca yeni kopyalanan metinler kaydedilir. Bu sürüme ilk geçişte önceki kapalı varsayılan açık duruma geçirilir. Sonrasında elle kapatma tercihi korunur. macOS pano veya Keychain izni isteyebilir.
+For an identical manually installed copy, Homebrew can adopt it:
 
-## Kullanım
+```sh
+brew install --cask --adopt SertacOnal/tap/kclip
+```
 
-- Menü çubuğundaki pano simgesinden açın. Başlangıç kısayolu `⌘⇧V`; **Settings → General → Clipboard shortcut → Change** ile kendi tuş kombinasyonunuzu kaydedin. **Use ⌘⇧V & take over** varsayılanı geri yükler ve macOS exclusive kayıt ile paylaşılan kısayolların önüne geçer. Başka bir uygulama exclusive kayıt tutuyorsa işlem hata verir ve önceki kısayol korunur. Bu sürüme ilk geçişte eski kısayol ⌘⇧V olur; daha sonraki özel seçimler korunur.
-- Arama kutusu yalnızca pano geçmişini filtreler.
-- Oklarla kayıt seçip Enter’a basın veya bir kayda tek tıklayın: kclip, önceki uygulamayı öne getirip Cmd-V gönderir. İlk kullanımda **Settings → Permissions → Open macOS Settings…** üzerinden macOS Erişilebilirlik izni gerekir. İzin yoksa metin panoya kopyalanır ve Permissions sekmesinde açıklama gösterilir; tekrar tekrar uyarı penceresi açılmaz. Command/Shift ile tıklama yalnızca çoklu seçim yapar. Odak/pano değişirse doğrudan yapıştırma iptal edilir.
-- Command/Shift ile birden fazla satır seçip **Seçileni sil** kullanın. **Tümünü sil** ayrıca onay ister. Silme şifreli dosyaya da uygulanır.
-- Varsayılan: 100 kayıt / 7 gün. Ayarlardan 50–1000 kayıt ve 1–90 gün seçilebilir. Her kayıt en fazla 64 KiB, toplam metin en fazla 4 MiB olur. Eski kayıtlar yeni kopyalama, açma veya açık oturumdaki periyodik bakımda temizlenir.
-- Uygulama hariç tutma listesi bundle ID kullanır. Ön plandaki uygulama kaynak tahminidir; kesin kaynak tespiti değildir. Parola yöneticileri için varsayılan dışlamalar ve hassas pano işaretleri kullanılır.
-- **Settings → General → Recording**, ana pencere veya menü çubuğundan kaydı 5 dakika, 30 dakika veya 1 saat duraklatabilirsiniz. Süre dolunca otomatik devam eder; duraklatılırken kopyalanan metinler sonradan kaydedilmez. Duraklatma bitiş zamanı uygulama yeniden açılsa da korunur. **Turn off until I resume** elle açılana kadar kapatır; **Resume recording** hemen devam eder. Oturum açılışında başlatma ayarı General bölümündedir.
+## Use
 
-## Güvenlik
+- Open history with **⌘⇧V** or the menu bar icon. Change the shortcut in **Settings → General**.
+- Search, select an entry with the arrow keys, and press **Return** to paste into your previous app. A plain click also pastes; Command/Shift-click selects multiple entries.
+- Enable macOS Accessibility access through **Settings → Permissions** for direct paste. Without access, the text is copied and the settings page explains what is missing.
+- Recording is on by default. Pause for 5 minutes, 30 minutes, or 1 hour, or turn recording off until you resume it.
+- Delete selected entries or the entire history. Defaults are 100 entries and 7 days; limits are configurable.
+- Launch at login is optional. Source-app exclusions and sensitive clipboard markers help avoid capturing secrets, but cannot detect every secret. Pause recording when needed.
 
-Geçmiş AES-256-GCM ile şifrelenir. Anahtar yalnızca macOS **login Keychain** içinde, oluşturucu uygulamaya özel ACL ile saklanır. Kullanıcının Mac giriş parolası uygulama tarafından alınmaz veya saklanmaz. Dosyada ve loglarda açık metin geçmiş tutulmaz.
+## Update
 
-Bu yerel sürümün backend’i açıkça login Keychain’dir; Data Protection Keychain, Secure Enclave veya donanımsal cihaz bağı iddiası yoktur. Kullanıcı bu seçimi Apple imzası bulunmayan yerel ortam için onaylamıştır. Güncelleme/ad-hoc imza değişikliği macOS erişim iznini tekrar gerektirebilir. Anahtar yoksa veya erişim reddedilirse kasa kapalı kalır; otomatik yeni anahtarla geçmişin üzerine yazılmaz.
+```sh
+brew update
+brew upgrade --cask SertacOnal/tap/kclip
+```
 
-Sandbox açık; ağ istemci/sunucu yetkileri yok. Telemetri, bulut, içerik loglama ve uzaktan güncelleme yoktur. Ayrıntılar ve tehdit sınırları: [SECURITY.md](SECURITY.md).
+Updates are delivered through the [project's Homebrew tap](https://github.com/SertacOnal/homebrew-tap), not an in-app updater. History and the per-user Keychain key are preserved. macOS may require permission again after a signing-identity change; ordinary releases retain the publisher and bundle identity.
 
-## Testler
+```sh
+brew uninstall --cask SertacOnal/tap/kclip
+```
+
+Uninstall removes the application, preserving history and Keychain data. Delete history in kclip first if you want to clear it. Deletion does not erase existing system backups or the system clipboard.
+
+## Local, encrypted history
+
+Each macOS account generates its own random 256-bit key in its local, non-synchronizing login Keychain. History is encrypted with CryptoKit AES-256-GCM. The publisher's signing certificate is unrelated to these per-user keys; users do not need an Apple Developer account. kclip never collects your login password.
+
+The main app uses App Sandbox without network entitlements. The embedded direct-paste helper applies a separate fail-closed sandbox denying network access and access to the main history container. Clipboard text and keys are never passed to the helper. See [SECURITY.md](SECURITY.md) for limitations, Keychain behavior, and reporting concerns.
+
+## Build and test
+
+Install Apple's Command Line Tools, then:
 
 ```sh
 ./scripts/verify.sh
-./scripts/diagnostics.sh
+./scripts/build.sh
 ```
 
-Test çalıştırıcısı XCTest gerektirmez, yalnızca Swift ve sentetik veriler kullanır; başarısızlıkta nonzero exit verir. Diagnostics ayrı sandbox uygulaması üretir, ayrı/geçici Keychain öğesi ve özel isimli pano kullanır; gerçek sistem panosunu okumaz/değiştirmez. Sistem izin penceresi gerekirse size aittir.
+The output is `dist/kclip.app`. Builds are ad-hoc signed unless a signing identity is configured; keep these separate from your everyday Developer ID-signed installation. See [the release runbook](docs/RELEASING.md) for signing, notarization and publishing updates.
 
-Kaynaklar: `KclipCore` geçmiş/şifreli depo; `KclipPlatform` Keychain, kısayol ve pano adaptörleri; `KclipApp` AppKit arayüzü. Kaynak kod ile çalışma zamanı kasası ayrı tutulur.
+`./scripts/diagnostics.sh` runs sandbox, Keychain and XPC checks with synthetic data, an independent temporary Keychain item and a named test pasteboard. It does not read or change the general clipboard. A system Keychain prompt may require manual approval.
 
-### İzin durumunu kontrol etme
-Settings → Permissions, doğrudan yapıştırma erişimini yardımcı süreçten sorgular ve isteğe bağlı otomatik başlatma durumunu gösterir. Settings açılınca, pencereye geri dönünce veya Check again ile yenilenir. Open macOS Settings… ilgili izin ekranını açar; izin kullanıcı tarafından etkinleştirilir. Yerel ad-hoc güncelleme sonrası açık görünen eski izin geçersiz olabilir; kclip iznini kapatıp açmak ve uygulamayı yeniden başlatmak gerekebilir. Yardımcı süreç yanıt vermezse kontrol beş saniyede zaman aşımına uğrar; izin verilmiş varsayılmaz.
+## License
 
-## Public release preparation
-
-Publisher signing and per-user encryption are independent. Users generate their own local vault key; no shared encryption key or end-user signing certificate is shipped. Developer ID signing, notarization and Homebrew packaging are prepared in `scripts/release.py`. This is not yet a notarized public release. See [the release runbook](docs/RELEASING.md) for account setup, migration, testing and publishing. Initial release packaging supports Apple Silicon only.
+[MIT](LICENSE) © 2026 Sertaç Önal.

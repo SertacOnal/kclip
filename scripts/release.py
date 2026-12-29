@@ -55,6 +55,7 @@ cask = f'''cask "kclip" do
   depends_on arch: :arm64
   depends_on macos: ">= :ventura"
   app "kclip.app"
+
   uninstall quit: "local.kclip"
 end
 '''

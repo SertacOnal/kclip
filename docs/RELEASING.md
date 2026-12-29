@@ -1,6 +1,6 @@
 # Signing and release runbook
 
-Status: publisher Developer ID signing verified locally; notarization credentials and public release/tap publication still pending. Initial packaging targets Apple Silicon only. Intel/universal support needs separate build and device testing.
+Status: publisher Developer ID signing and local notarization credentials verified; version 0.1.0 notarized, stapled and installed locally. Public release/tap publication still pending. Initial packaging targets Apple Silicon only. Intel/universal support needs separate build and device testing.
 
 ## Identity and local data
 
@@ -52,7 +52,7 @@ Before publishing, test a downloaded/quarantined ZIP on a clean user account: la
 
 ## GitHub and Homebrew
 
-Choose an open-source license and inspect the repository for credentials/private artifacts before making it public. Publish a GitHub Release tagged `v<version>` in `SertacOnal/kclip` and attach the final ZIP and SHA256SUMS. Do not rebuild or replace files under an existing tag.
+The project uses the MIT license. Inspect source history and release artifacts for credentials/private data before publishing. Publish a GitHub Release tagged `v<version>` in `SertacOnal/kclip` and attach the final ZIP and SHA256SUMS. Do not rebuild or replace files under an existing tag.
 
 Start with an owned tap, `SertacOnal/homebrew-tap`. Copy the generated `kclip.rb` to `Casks/kclip.rb`, run `brew style` and `brew audit --cask` against the tap, and test installation from the actual public release URL. The generated Cask deliberately preserves history and Keychain data on uninstall; it does not run a destructive zap script. Users can reset their vault within kclip before uninstalling when they want their data removed.
 
@@ -73,3 +73,16 @@ For updates, publish a new notarized ZIP and update the tap's version/checksum. 
 - [Notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
 - [Code identity requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements/)
 - [Homebrew Cask Cookbook](https://docs.brew.sh/Cask-Cookbook)
+
+## Publishing a prepared update
+
+After the release script completes, use a new version and build for every update. Commit the source and release notes, then tag the exact commit used for that build. For the initial release, documentation-only changes follow the unchanged notarized application sources.
+
+```sh
+git push origin main
+git tag v0.1.0
+git push origin v0.1.0
+gh release create v0.1.0 dist/releases/0.1.0/kclip-0.1.0-arm64.zip dist/releases/0.1.0/SHA256SUMS --verify-tag --title 'kclip 0.1.0' --notes-file work/release-notes.md
+```
+
+Copy the generated `kclip.rb` into `Casks/kclip.rb` in the tap, run `brew style --cask SertacOnal/tap/kclip` and `brew audit --cask --online SertacOnal/tap/kclip`, then commit and push the tap. Users receive the new version with `brew update` followed by `brew upgrade --cask SertacOnal/tap/kclip`. Do not reuse a version or overwrite published assets. Existing matching manual installations can be registered with `brew install --cask --adopt SertacOnal/tap/kclip`.

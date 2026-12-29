@@ -109,3 +109,19 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Configured ignored local signing settings; full builds select the certificate fingerprint to avoid non-ASCII certificate-name locale ambiguity. Fixed inline codesign requirement syntax (`-R =...`); actual Apple-anchor/Developer-ID-OID/team/hardened-runtime/timestamp checks now pass.
 - Signed the host and XPC helper successfully. A separate copy with changed build metadata retains the same designated requirement and passes signature verification. This verifies stable code identity, not yet interactive Keychain/TCC behavior across upgrades.
 - Notarization cannot proceed until the user creates the local `kclip-notary` credential profile. No credentials requested in chat, no private key exported, no release published, and installed app not replaced during this onboarding step.
+
+## Developer ID notarization and local installation
+
+- Apple accepted submission `b0287e2a-2ef8-4494-84fd-f6c5d24f08eb` for version 0.1.0 build 1. Stapling, strict host/helper Developer ID checks and Gatekeeper assessment passed before and after installation at `/Applications/kclip.app`.
+- Previous app retained under ignored work/install-backup; history and Keychain data untouched. Final ZIP checksum verified and copied to deliverables. No public release published. App relaunch and interactive permissions/paste verification remain pending.
+
+## Installed notarized app launch check
+
+- Reconfirmed Apple Accepted, installed host/helper signature, stapled ticket and Gatekeeper Notarized Developer ID acceptance. Launched /Applications/kclip.app successfully; main history UI and Settings responded, existing history loaded and Recording on was visible. Launch at login remains off.
+- Direct paste permission check reports Access needed. Opened macOS Device Control and Data Access; the existing entry is labelled kclip-update-test and is off. No permissions changed. User must authorize the actual /Applications/kclip.app before interactive paste verification can proceed.
+
+## Initial public release preparation
+
+- User confirmed interactive Enter-to-paste works after granting Accessibility on the installed notarized build.
+- Re-ran core suite: 88 checks, zero failures. Scanned all 142 historical Git blobs for common credential/private-key patterns; no matches. This is a limited pattern scan, not a guarantee that all sensitive data is detectable.
+- Verified the final ZIP checksum and arm64 binary minimum macOS version 13.0. Added MIT license at the owner’s request and English public installation/update documentation. Clean-account and older-macOS device coverage remain unverified.
