@@ -20,6 +20,11 @@ let folder=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDom
 defer { try? keychain.remove(); try? FileManager.default.removeItem(at:folder) }
 do {
     let key=try keychain.load(createIfMissing:true)
+    let otherKeychain=KeychainKey(service:"local.kclip.diagnostics."+UUID().uuidString)
+    defer {try? otherKeychain.remove()}
+    let otherKey=try otherKeychain.load(createIfMissing:true)
+    guard key.withUnsafeBytes({Data($0)}) != otherKey.withUnsafeBytes({Data($0)}) else {throw VaultError.invalidFile}
+    print("PASS: independent local vault identities generate different keys")
     let reloaded=try keychain.load(createIfMissing:false,allowInteraction:false)
     let vault=Vault(url:folder.appendingPathComponent("sample.kcv"))
     let entries=[HistoryEntry(text:"KCLIP_SYNTHETIC_TEST_ONLY")]

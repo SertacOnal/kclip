@@ -95,3 +95,10 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Moved destination activation and bounded modifier/focus waiting to DirectPaste in the GUI app. The helper no longer owns an activation loop or consults a GUI session dictionary; it obtains one fresh host authorization and sends only Cmd-V after final target/focus/clipboard/modifier/permission checks.
 - Regression diagnostics passed (active/locked/missing session callbacks, XPC caller authentication, sandbox network/vault denial, encrypted persistence, clipboard isolation, timed pause, hotkey conflict). Core tests: 88 checks, zero failures. Release and strict nested signature verification passed.
 - Installed update; reset only local.kclip Accessibility registration to avoid the previously demonstrated stale cdhash match. Interactive Enter/click paste acceptance remains pending renewal of macOS permission. Launch at login remains at the user's last setting (off).
+
+## Publisher-signed release preparation
+
+- Kept per-account random non-synchronizing login Keychain keys and stable existing bundle/service/container identities. Added diagnostic coverage proving independently created vault identities receive distinct keys.
+- Build script accepts a persistent signing identity, timestamps certificate-signed bundles and distinguishes ad-hoc development from release mode. Validated version/build numbers are applied to app and helper.
+- Release tooling checks Developer ID certificate OID, Apple anchor, Team ID, hardened runtime and timestamp; requires notarization Accepted, stapling and Gatekeeper assessment before final ZIP/checksum/Cask generation. Initial release architecture is arm64. No publication/automatic installation or credential creation performed.
+- Release build and 88 core checks passed; encrypted persistence, independent keys, sandbox and XPC diagnostics passed. Negative tests verified ad-hoc/missing-credential refusal and metadata versioning. Real Apple signing/notarization, tap installation and same-identity upgrade tests remain blocked on publisher credentials and a published release.

@@ -129,7 +129,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         let privacy=vertical([
             heading("Privacy","Stored on your Mac. Under your control."),
             card([text("Encrypted & local",15,.semibold),text("History is encrypted with AES-256-GCM. The key is stored in your login Keychain. No cloud, analytics or network access.",12,.regular,true)],tinted:true),
-            card([text("Your login Keychain",13,.semibold),text("This local build has no hardware device binding. macOS may ask for permission again after an update.",12,.regular,true),text("Sensitive content",13,.semibold),text("Content marked as sensitive is skipped. The source is inferred from the frontmost app; not all secrets can be detected. Pause recording when needed.",12,.regular,true)]),
+            card([text("Your login Keychain",13,.semibold),text("Each macOS account creates its own random encryption key in its Keychain. Your login password is never collected. Ad-hoc builds or a signing identity change may require approval again.",12,.regular,true),text("Sensitive content",13,.semibold),text("Content marked as sensitive is skipped. The source is inferred from the frontmost app; not all secrets can be detected. Pause recording when needed.",12,.regular,true)]),
             card([resetRow,text("For a lost key or a damaged vault. Resetting permanently deletes the vault and its key. You will be asked to confirm.",11,.regular,true)])
         ],spacing:16)
         pages=[general,history,privacy,permissions]

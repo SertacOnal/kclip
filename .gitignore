@@ -4,3 +4,15 @@ work/
 .superpowers/
 .DS_Store
 *.xcuserstate
+
+# Signing/private credentials never belong in source control.
+*.p12
+*.pfx
+*.p8
+*.key
+*.mobileprovision
+*.provisionprofile
+.env
+.env.*
+__pycache__/
+*.pyc

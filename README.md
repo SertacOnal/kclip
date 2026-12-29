@@ -46,3 +46,7 @@ Kaynaklar: `KclipCore` geçmiş/şifreli depo; `KclipPlatform` Keychain, kısayo
 
 ### İzin durumunu kontrol etme
 Settings → Permissions, doğrudan yapıştırma erişimini yardımcı süreçten sorgular ve isteğe bağlı otomatik başlatma durumunu gösterir. Settings açılınca, pencereye geri dönünce veya Check again ile yenilenir. Open macOS Settings… ilgili izin ekranını açar; izin kullanıcı tarafından etkinleştirilir. Yerel ad-hoc güncelleme sonrası açık görünen eski izin geçersiz olabilir; kclip iznini kapatıp açmak ve uygulamayı yeniden başlatmak gerekebilir. Yardımcı süreç yanıt vermezse kontrol beş saniyede zaman aşımına uğrar; izin verilmiş varsayılmaz.
+
+## Public release preparation
+
+Publisher signing and per-user encryption are independent. Users generate their own local vault key; no shared encryption key or end-user signing certificate is shipped. Developer ID signing, notarization and Homebrew packaging are prepared in `scripts/release.py`. This is not yet a notarized public release. See [the release runbook](docs/RELEASING.md) for account setup, migration, testing and publishing. Initial release packaging supports Apple Silicon only.
