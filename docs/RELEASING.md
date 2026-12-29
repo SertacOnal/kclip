@@ -2,6 +2,36 @@
 
 Status: publisher Developer ID signing and local notarization credentials verified; version 0.1.0 notarized, stapled and installed locally. Version 0.1.0 and the SertacOnal/tap cask are public; Homebrew installation/adoption and online audit passed. Initial packaging targets Apple Silicon only. Intel/universal support needs separate build and device testing.
 
+## One-command publication (recommended)
+
+Commit the intended changes on `main`, then run from the kclip checkout:
+
+```sh
+python3 scripts/publish.py 0.1.1 --build 2
+```
+
+Choose a new `x.y.z` version and an increasing integer build (1–9999). The example is the next version after 0.1.0/build 1, not a release already published. Optional `--notes work/release-notes.md` uses your release notes; otherwise commit subjects since the latest release are used. Review commit subjects before publishing because they become public release notes.
+
+This command checks the clean source tree, branch, configured repository, GitHub push permissions, local signing identity and notarization credentials. It runs the release-tool regression tests and app core tests, builds and signs, waits for Apple notarization, staples and checks Gatekeeper, pushes the exact source commit and tag, verifies uploads in a draft GitHub Release, publishes it and updates the public Homebrew Cask after style/online audit. It uses a dedicated tap clone under ignored `work/`; other local tap checkouts and the installed app are untouched. The temporary audit Cask is explicitly trusted for Homebrew 7, then untrusted and untapped when the audit ends.
+
+Prerequisites: Apple Silicon macOS, Command Line Tools, Python 3.9+, `gh`, Homebrew 7+, a Developer ID private key/certificate in Keychain, and the existing `.signing.local.json` or equivalent environment variables. Authenticate `gh` and configure Git credentials with `gh auth setup-git` once. No new passwords, CI secrets or signing-key exports are needed. macOS can still request Keychain approval.
+
+Read-only preflight (no build, notarization submission or publication):
+
+```sh
+python3 scripts/publish.py 0.1.1 --build 2 --check
+```
+
+### Resume and failure behavior
+
+Rerun **the same command at the same source commit** to continue after an interruption. The version/build/source identity is recorded under `work/publish/<version>/`; notarization state and the submitted bundle are under `work/notarization/<version>/`. Final packages carry a SHA256 and source manifest in `dist/releases/<version>/`. Keep these ignored local files until publication is complete. No force-push or asset replacement is performed.
+
+The notarization submission ID is saved before waiting (up to 60 minutes per invocation). A wait timeout does not cancel Apple's processing: rerun later. If submission succeeds but its response is lost before the ID can be saved, the tool stops instead of submitting a duplicate. Use `xcrun notarytool history --keychain-profile kclip-notary` to identify the exact version/commit-named ZIP; verify the match and recover its ID in that version's `state.json` as `submission_id`. Do not clear the journal and retry blindly. A rejected submission requires investigating Apple's log and preparing a corrected new version/build.
+
+GitHub and Homebrew are separate services, so the update cannot be atomic across both. If the online audit or tap push fails after GitHub publication, the existing tap stays unchanged; fix the error and rerun. Already uploaded bytes are checked and reused. Missing or changed assets on an already public release cause a stop. A newer public release/tap version blocks a downgrade. The initial legacy 0.1.0 package has no new provenance manifest and is deliberately not adopted by this publisher.
+
+The tool does not replace interactive acceptance testing: verify UI/paste behavior before committing a release, and verify actual upgrades between successive versions. To update your own installed app after publication, run `brew update` then `brew upgrade --cask SertacOnal/tap/kclip`.
+
 ## Identity and local data
 
 One publisher identity signs the application and embedded helper. Users never need an Apple Developer account or signing certificate. Each macOS account creates a random 256-bit vault key on first use, in its local login Keychain with synchronization disabled. Reinstallation in the same account may reuse the existing key; a missing key never silently replaces the key of an existing vault. The signing key and users' vault keys are unrelated. No login password is collected or derived into a key.
@@ -46,7 +76,7 @@ export KCLIP_NOTARY_PROFILE='kclip-notary'
 python3 scripts/release.py
 ```
 
-Replace placeholders, and increment version/build for each release. This builds the app, signs the helper then the host with hardened runtime and timestamps, checks Developer ID certificate type and team, submits a ZIP to Apple, requires Accepted status, staples and validates the ticket, checks Gatekeeper, then packages the final app. It generates `dist/releases/<version>/kclip-<version>-arm64.zip`, `SHA256SUMS`, and a real-checksum `kclip.rb`. It never publishes to GitHub or Homebrew. Rejected submissions leave no final release archive; inspect `work/notarization/receipt.json` and fetch the notary log using the submission ID and Keychain profile.
+Replace placeholders, and increment version/build for each release. This builds the app, signs the helper then the host with hardened runtime and timestamps, checks Developer ID certificate type and team, submits a ZIP to Apple, requires Accepted status, staples and validates the ticket, checks Gatekeeper, then packages the final app. It generates `dist/releases/<version>/kclip-<version>-arm64.zip`, `SHA256SUMS`, and a real-checksum `kclip.rb`. It never publishes to GitHub or Homebrew. Rejected submissions leave no final release archive; inspect `work/notarization/<version>/receipt.json` and fetch the notary log using the submission ID and Keychain profile.
 
 Before publishing, test a downloaded/quarantined ZIP on a clean user account: launch, encrypted recording, Enter and single-click paste into TextEdit, permission denial, lock/unlock, pause/resume, and an upgrade from a previous version signed with the same identity. Confirm no repeated permission prompts on the unchanged identity. No real cross-application paste success is implied by unit or XPC tests.
 

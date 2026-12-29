@@ -64,6 +64,16 @@ The output is `dist/kclip.app`. Builds are ad-hoc signed unless a signing identi
 
 `./scripts/diagnostics.sh` runs sandbox, Keychain and XPC checks with synthetic data, an independent temporary Keychain item and a named test pasteboard. It does not read or change the general clipboard. A system Keychain prompt may require manual approval.
 
+## Publish a new version
+
+Maintainers with signing credentials configured can publish committed changes from `main` with:
+
+```sh
+python3 scripts/publish.py 0.1.1 --build 2
+```
+
+This runs tests, Developer ID signing, Apple notarization, GitHub Release publication and the Homebrew tap update. Use a new version/build each time; rerun the same command to resume an interrupted publication. `--check` performs preflight only. See [the release runbook](docs/RELEASING.md) for prerequisites and recovery.
+
 ## License
 
 [MIT](LICENSE) © 2026 Sertaç Önal.

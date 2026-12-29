@@ -133,3 +133,10 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Created public SertacOnal/homebrew-tap. Homebrew style and online audit pass after updating the macOS dependency syntax and stanza spacing.
 - `brew install --cask --adopt SertacOnal/tap/kclip` adopted the identical existing app successfully. `brew list --cask --versions kclip` reports 0.1.0; `brew upgrade --cask SertacOnal/tap/kclip` correctly reports the latest version is already installed. No distinct-version upgrade is claimed tested.
 - Installed Developer ID signature, stapled ticket and Gatekeeper assessment still pass after adoption. User history and Keychain data were not modified by the installation workflow.
+
+## One-command release automation
+
+- Added `scripts/publish.py VERSION --build BUILD`: clean committed main, repository/credential/version checks, core and release-tool tests, persistent notarization state, draft asset verification, public GitHub release and audited tap push.
+- Added eight offline regression tests covering version/path validation, interrupted draft upload, mismatched asset refusal, immutable public releases, notarization rejection, interrupted submission ambiguity, source/checksum mismatch and successful resume without re-submitting.
+- Core suite remains 88 checks with zero failures. Validated Homebrew 7 temporary-tap style and online audit against the existing 0.1.0 public artifact; temporary trust/tap removed afterwards.
+- No new app release was generated to test this tooling. Full end-to-end publication of a new version remains to be exercised on the next intended release; existing real signing/notarization and public download checks are recorded above.
