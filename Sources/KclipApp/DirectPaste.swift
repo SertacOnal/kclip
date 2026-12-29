@@ -58,10 +58,37 @@ final class DirectPaste {
         }
         guard let proxy=proxy(failure:{finish("The direct-paste helper is unavailable. The text is on your clipboard.")}) else {finish("The direct-paste helper is unavailable.");return}
         pendingPaste=true
-        proxy.paste(targetPID:target.processIdentifier,clipboardChange:changeCount) { success,message in DispatchQueue.main.async {finish(success ? nil : message)} }
+        let front=NSWorkspace.shared.frontmostApplication?.processIdentifier
+        guard sessionAvailable(),front == ProcessInfo.processInfo.processIdentifier || front == target.processIdentifier else {
+            finish("Focus changed or the session is unavailable. The text is on your clipboard.");return
+        }
+        target.activate(options:[.activateIgnoringOtherApps])
+        waitForDestination(target,changeCount:changeCount,token:token,deadline:Date().addingTimeInterval(1.5)) { [weak self] error in
+            guard let self,self.request == token,!completed else {return}
+            if let error {finish(error);return}
+            proxy.paste(targetPID:target.processIdentifier,clipboardChange:changeCount) { success,message in
+                DispatchQueue.main.async {finish(success ? nil : message)}
+            }
+        }
         DispatchQueue.main.asyncAfter(deadline:.now()+3) { [weak self] in
             guard self?.request == token,!completed else {return}
             proxy.cancel();finish("Direct paste timed out. The text is on your clipboard.")
+        }
+    }
+    private func waitForDestination(_ target:NSRunningApplication,changeCount:Int,token:UUID,deadline:Date,completion:@escaping (String?)->Void) {
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.03) { [weak self] in
+            guard let self,self.request == token,self.pendingPaste else {return}
+            guard self.sessionAvailable(),!target.isTerminated,NSPasteboard.general.changeCount == changeCount else {
+                completion("Paste cancelled because the session, target or clipboard changed.");return
+            }
+            let front=NSWorkspace.shared.frontmostApplication?.processIdentifier
+            guard front == ProcessInfo.processInfo.processIdentifier || front == target.processIdentifier else {
+                completion("Focus changed. Nothing was pasted.");return
+            }
+            let modifiers=CGEventSource.flagsState(.combinedSessionState).intersection([.maskCommand,.maskShift,.maskAlternate,.maskControl])
+            if front == target.processIdentifier && modifiers.isEmpty {completion(nil);return}
+            guard Date() < deadline else {completion("Could not focus the destination or release the shortcut keys in time. The text is on your clipboard.");return}
+            self.waitForDestination(target,changeCount:changeCount,token:token,deadline:deadline,completion:completion)
         }
     }
     deinit {if let observer {NSWorkspace.shared.notificationCenter.removeObserver(observer)};connection?.invalidate()}
