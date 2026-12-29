@@ -131,7 +131,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         ],spacing:16)
         let privacy=vertical([
             heading("Privacy","Stored on your Mac. Under your control."),
-            card([text("Encrypted & local",15,.semibold),text("History is encrypted with AES-256-GCM. The key is stored in your login Keychain. No cloud, analytics or network access.",12,.regular,true)],tinted:true),
+            card([text("Encrypted & local",15,.semibold),text("History is encrypted with AES-256-GCM. The key is stored in your login Keychain. No cloud sync or analytics. The clipboard app has no network access; a separate updater connects only when you request an update check.",12,.regular,true)],tinted:true),
             card([text("Your login Keychain",13,.semibold),text("Each macOS account creates its own random encryption key in its Keychain. Your login password is never collected. Ad-hoc builds or a signing identity change may require approval again.",12,.regular,true),text("Sensitive content",13,.semibold),text("Content marked as sensitive is skipped. The source is inferred from the frontmost app; not all secrets can be detected. Pause recording when needed.",12,.regular,true)]),
             card([resetRow,text("For a lost key or a damaged vault. Resetting permanently deletes the vault and its key. You will be asked to confirm.",11,.regular,true)])
         ],spacing:16)
@@ -142,7 +142,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             card([text("kclip",18,.semibold),text("Version \(version) (build \(build))",14,.medium)],tinted:true),
             card([text("Updates from GitHub",15,.semibold),text("Check the latest published release. If a newer version is available, you can download, install and relaunch here without opening Terminal.",12,.regular,true),checkUpdate]),
             card([text("Signed updates. Local history.",13,.semibold),text("Updates and the release feed are signed and verified before installation. Your encrypted history stays on this Mac. A separate downloader checks GitHub; the clipboard app keeps its network sandbox.",12,.regular,true)]),
-            text("Checks run only when you request them. Homebrew remains available as an alternative installation and update method.",11,.regular,true)
+            text("No connection is made at launch or when opening Settings. Only Check for Updates connects to GitHub. Downloads and installation require your confirmation.",11,.regular,true)
         ],spacing:16)
         pages=[general,history,privacy,permissions,updates]
         for page in pages {
@@ -201,6 +201,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         message.stringValue=applied ? "History settings saved." : "Settings saved, but older entries could not be removed. Check the error in the main window."
     }
     @objc private func loginChanged() {
+        UserDefaults.standard.set(true,forKey:"loginDefaultConfigured")
         do {
             if login.state == .on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             if SMAppService.mainApp.status == .requiresApproval { message.stringValue="Approval is required in macOS System Settings → General → Login Items." }

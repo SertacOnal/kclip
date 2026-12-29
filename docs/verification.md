@@ -168,3 +168,9 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - A second native check showed “You’re up to date! kclip 0.1.3 is currently the newest version available.” Existing history remained loaded, recording stayed on, startup stayed off and Direct paste remained Allowed.
 - Installed main/helper/Sparkle nested Developer ID signatures, stapled ticket and Gatekeeper acceptance passed after the in-app upgrade. The Homebrew receipt can still reflect its previous managed version; in-app updates intentionally do not edit Homebrew metadata.
 - This supersedes the earlier unsupported conclusions about Terminal command launch. The Terminal attempts are no longer part of the shipped code.
+
+## Explicit update networking and first-install startup defaults
+
+- Removed updater construction/startup from application launch. The only initialization path is the Settings → Updates → Check for Updates callback. Automatic checks, downloads and profile sending are disabled before start; automatic updating is disallowed in Info.plist.
+- A first-install marker registers the macOS login item once. Existing installations (identified by the established clipboard shortcut preference) retain their status. Later launches never re-register an item disabled in Settings or macOS. Registration failures are logged and the existing permissions screen shows the actual OS status.
+- Production compilation passed; 88 core checks and 12 release tests passed. Fresh-account login/reboot behavior has not been tested on a separate account.

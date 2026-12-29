@@ -28,7 +28,7 @@ brew install --cask --adopt SertacOnal/tap/kclip
 - Enable macOS Accessibility access through **Settings → Permissions** for direct paste. Without access, the text is copied and the settings page explains what is missing.
 - Recording is on by default. Pause for 5 minutes, 30 minutes, or 1 hour, or turn recording off until you resume it.
 - Delete selected entries or the entire history. Defaults are 100 entries and 7 days; limits are configurable.
-- Launch at login is optional. Source-app exclusions and sensitive clipboard markers help avoid capturing secrets, but cannot detect every secret. Pause recording when needed.
+- Launch at login is enabled by default on first installation and can be disabled in Settings. Existing installations keep their current setting. Source-app exclusions and sensitive clipboard markers help avoid capturing secrets, but cannot detect every secret. Pause recording when needed.
 
 ## Update
 
@@ -81,3 +81,5 @@ This runs tests, Developer ID signing, Apple notarization, GitHub Release public
 ## License
 
 [MIT](LICENSE) © 2026 Sertaç Önal.
+
+The updater is created only after you click **Settings → Updates → Check for Updates…**. Launching kclip or opening Settings (including Updates) does not start it. Automatic checks and downloads are disabled; downloading and installing require your confirmation.

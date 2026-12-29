@@ -1,13 +1,14 @@
 import AppKit
 import CryptoKit
 import Sparkle
+import ServiceManagement
 import KclipCore
 import KclipPlatform
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let prefs=Preferences()
     private let directPaste=DirectPaste()
-    private let updater=SPUStandardUpdaterController(startingUpdater:false,updaterDelegate:nil,userDriverDelegate:nil)
+    private var updater:SPUStandardUpdaterController?
     private var pasteSelection=UUID()
     private var requestedPasteAccess=false
     private let recording=RecordingSchedule()
@@ -38,8 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         makeMenu()
         makeApplicationMenu()
-        updater.startUpdater()
-        updater.updater.sendsSystemProfile=false
+        configureInitialLoginItem()
         directPaste.sessionAvailable={ [weak self] in
             guard let self else {return false}
             return self.session.check(available:self.userSessionAvailable())
@@ -75,6 +75,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         maintenance?.tolerance=10
         if !session.locked { showMain() }
+    }
+    private func configureInitialLoginItem() {
+        let defaults=UserDefaults.standard
+        guard !defaults.bool(forKey:"loginDefaultConfigured") else { return }
+        // Existing installations retain their macOS setting, including an explicit opt-out.
+        let existingInstallation=defaults.bool(forKey:"clipboardShortcutV2")
+        defaults.set(true,forKey:"loginDefaultConfigured")
+        guard !existingInstallation,SMAppService.mainApp.status == .notRegistered else { return }
+        do { try SMAppService.mainApp.register() }
+        catch { NSLog("Could not enable launch at login: %@",error.localizedDescription) }
+    }
+    private func checkForUpdates() {
+        // This is the sole initialization path: only the Updates button invokes it.
+        if updater == nil {
+            let controller=SPUStandardUpdaterController(startingUpdater:false,updaterDelegate:nil,userDriverDelegate:nil)
+            controller.updater.automaticallyChecksForUpdates=false
+            controller.updater.automaticallyDownloadsUpdates=false
+            controller.updater.sendsSystemProfile=false
+            do { try controller.updater.start() }
+            catch {
+                let alert=NSAlert();alert.messageText="Could not check for updates"
+                alert.informativeText=error.localizedDescription;alert.runModal();return
+            }
+            updater=controller
+        }
+        updater?.checkForUpdates(nil)
     }
     private func makeMenu() {
         statusItem=NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
@@ -274,7 +300,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             controller.onDirectPastePermission={ [weak self] in self?.enableDirectPaste() }
             controller.onRecordingControl={ [weak self] anchor in self?.showRecordingMenu(anchor) }
             controller.updateRecording(recordingSummary)
-            controller.onCheckUpdates={ [weak self] in self?.updater.checkForUpdates(nil) }
+            controller.onCheckUpdates={ [weak self] in self?.checkForUpdates() }
             controller.onReset={ [weak self] in self?.resetVault() }
             settings=controller
         }
