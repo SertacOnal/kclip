@@ -159,3 +159,12 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - User rejected a manual Terminal workaround and requested fully automatic installation based on GitHub releases. The helper-mediated Terminal attempt did not produce a startup receipt and was not published; its source changes were reverted.
 - Removed Terminal actions and added pinned Sparkle 2.11.1 with separate downloader/installer services, retaining the GUI network sandbox. Settings now invokes the standard in-app update window. Added signed appcast creation/upload and publisher-key matching checks to the one-command release.
 - A separate Sparkle signing key was generated directly in login Keychain; no private key exported. The application embeds only its public key.
+
+## Verified GitHub/Sparkle end-to-end update
+
+- Version 0.1.3/build 4 accepted by Apple (37d83db0-5ca1-4e3c-986f-6c263044e151), published with signed appcast.xml and ZIP; Homebrew style/online audit and tap update passed.
+- Prepared a separate publisher-signed, notarized local test copy of the Sparkle integration with lower version metadata (0.1.2/build 3). This test copy was never published.
+- From that installed lower-version test copy, native Settings → Updates found the public GitHub 0.1.3 release. Observed the available-update dialog, downloading progress, Ready to Install, and Install and Relaunch. After installation, General showed Version 0.1.3 (build 4). No Terminal launch was used.
+- A second native check showed “You’re up to date! kclip 0.1.3 is currently the newest version available.” Existing history remained loaded, recording stayed on, startup stayed off and Direct paste remained Allowed.
+- Installed main/helper/Sparkle nested Developer ID signatures, stapled ticket and Gatekeeper acceptance passed after the in-app upgrade. The Homebrew receipt can still reflect its previous managed version; in-app updates intentionally do not edit Homebrew metadata.
+- This supersedes the earlier unsupported conclusions about Terminal command launch. The Terminal attempts are no longer part of the shipped code.
