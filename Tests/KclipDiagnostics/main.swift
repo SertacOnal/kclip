@@ -63,6 +63,9 @@ do {
     _ = NSApplication.shared
     let connection=NSXPCConnection(serviceName:"local.kclip.paste")
     let sessionClient=DiagnosticPasteClient()
+#if !DEBUG
+    connection.setCodeSigningRequirement(PastePeerIdentity.serviceRequirement)
+#endif
     connection.exportedInterface=NSXPCInterface(with:PasteClientProtocol.self);connection.exportedObject=sessionClient
     connection.remoteObjectInterface=NSXPCInterface(with:PasteServiceProtocol.self);connection.resume()
     var helperResponded=false

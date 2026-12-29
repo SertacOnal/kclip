@@ -174,6 +174,7 @@ def main():
         run('git', 'merge-base', '--is-ancestor', 'origin/main', commit)
         run(sys.executable, '-m', 'unittest', 'discover', '-s', 'Tests/ReleaseTools')
         run('./scripts/verify.sh')
+        run('./scripts/security-tests.sh', env=env)
         require_clean(ROOT)
         if state is None:
             state = dict(identity)

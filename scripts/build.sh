@@ -16,7 +16,10 @@ fi
 swift build --build-system native -c release --product kclip
 swift build --build-system native -c release --product KclipPasteService
 BIN=$(swift build --build-system native -c release --show-bin-path)
-APP="$PWD/dist/kclip.app"
+mkdir -p "$PWD/dist"
+STAGING=$(mktemp -d "$PWD/dist/.kclip-build.XXXXXX")
+trap 'rm -rf "$STAGING"' EXIT HUP INT TERM
+APP="$STAGING/kclip.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/kclip" "$APP/Contents/MacOS/kclip"
 SERVICE="$APP/Contents/XPCServices/kclip-paste.xpc"
@@ -25,14 +28,14 @@ cp "$BIN/KclipPasteService" "$SERVICE/Contents/MacOS/kclip-paste"
 cp Resources/PasteService-Info.plist "$SERVICE/Contents/Info.plist"
 
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-# Remove obsolete Terminal actions from previous local builds.
-rm -rf "$APP/Contents/Resources/Updates"
 mkdir -p "$APP/Contents/Frameworks"
-ditto .build/artifacts/kclip/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
+FRAMEWORK=".build/artifacts/kclip/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
+ditto "$FRAMEWORK" "$APP/Contents/Frameworks/Sparkle.framework"
 cp .build/artifacts/kclip/Sparkle/LICENSE "$APP/Contents/Resources/Sparkle-LICENSE.txt"
-python3 scripts/sign-sparkle.py "$APP/Contents/Frameworks/Sparkle.framework" "$SIGN_IDENTITY"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 python3 scripts/bundle-version.py "$APP" "$SERVICE"
+python3 scripts/bundle-staging.py validate "$APP" "$FRAMEWORK"
+python3 scripts/sign-sparkle.py "$APP/Contents/Frameworks/Sparkle.framework" "$SIGN_IDENTITY"
 if [ "$SIGN_IDENTITY" = - ]; then
     codesign --force --sign - --options runtime "$SERVICE"
     codesign --force --sign - --options runtime --entitlements Resources/App.entitlements "$APP"
@@ -45,4 +48,5 @@ if [ "${KCLIP_RELEASE:-0}" = 1 ]; then
     python3 scripts/check-release-signature.py "$APP" "$KCLIP_TEAM_ID"
 fi
 codesign --verify --strict "$APP"
-printf '\nBuilt: %s\n' "$APP"
+python3 scripts/bundle-staging.py publish "$APP" "$PWD/dist/kclip.app"
+printf '\nBuilt: %s\n' "$PWD/dist/kclip.app"

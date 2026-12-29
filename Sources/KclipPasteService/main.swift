@@ -82,7 +82,8 @@ final class Listener:NSObject,NSXPCListenerDelegate {
         let appURL=Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         guard let caller=NSRunningApplication(processIdentifier:connection.processIdentifier),caller.bundleURL?.standardizedFileURL == appURL.standardizedFileURL else {return false}
         var code:SecCode?
-        guard SecCodeCopyGuestWithAttributes(nil,[kSecGuestAttributePid as String:connection.processIdentifier] as CFDictionary,[],&code) == errSecSuccess,let code,SecCodeCheckValidity(code,[],nil) == errSecSuccess else {return false}
+        guard SecCodeCopyGuestWithAttributes(nil,[kSecGuestAttributePid as String:connection.processIdentifier] as CFDictionary,[],&code) == errSecSuccess,let code,PastePeerIdentity.acceptsHost(code) else {return false}
+        PastePeerIdentity.constrainHost(connection)
         connection.exportedInterface=NSXPCInterface(with:PasteServiceProtocol.self)
         connection.remoteObjectInterface=NSXPCInterface(with:PasteClientProtocol.self)
         guard let client=connection.remoteObjectProxyWithErrorHandler({_ in}) as? PasteClientProtocol else {return false}

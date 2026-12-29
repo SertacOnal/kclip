@@ -31,6 +31,7 @@ final class DirectPaste {
         if connection == nil {
             let c=NSXPCConnection(serviceName:"local.kclip.paste")
             client.available={ [weak self] in guard let self else {return false};return self.pendingPaste && self.sessionAvailable() }
+            c.setCodeSigningRequirement(PastePeerIdentity.serviceRequirement)
             c.exportedInterface=NSXPCInterface(with:PasteClientProtocol.self);c.exportedObject=client
             c.remoteObjectInterface=NSXPCInterface(with:PasteServiceProtocol.self)
             c.invalidationHandler={ [weak self] in DispatchQueue.main.async {self?.connection=nil} }

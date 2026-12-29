@@ -255,8 +255,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func copy(_ text:String) {
         guard session.check(available:userSessionAvailable()) else { return }
         pasteSelection=UUID();let selection=pasteSelection;directPaste.cancel()
-        let board=NSPasteboard.general;board.clearContents()
-        guard board.setString(text,forType:.string) else {return}
+        let board=NSPasteboard.general
+        guard ClipboardReplay.write(text,to:board) else {return}
         let change=board.changeCount;monitor.reset()
         directPaste.checkPermission(request:false) { [weak self] allowed,helperError in
             guard let self,self.pasteSelection == selection,self.mainWindow.window?.isVisible == true,self.session.check(available:self.userSessionAvailable()),board.changeCount == change else {return}

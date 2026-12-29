@@ -2,6 +2,8 @@
 
 Current tested app: **0.1.4, build 5**, source commit `5edec63a1258edb6e164a4b1baedfa4802914f61`. Tests were performed on the maintainer's Apple Silicon Mac running macOS 27.2.1. Reports distinguish live observations, source review and remaining gaps; they are not an independent security certification.
 
+See also the [0.1.5 security-fix report](2026-12-29-security-fixes.md) for the newer packaging, signed-peer and clipboard replay regressions. The historical release table below retains its original 0.1.4 scope.
+
 ## Results
 
 | Area | Evidence | Scope / limitation |

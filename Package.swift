@@ -8,6 +8,7 @@ let package = Package(name: "kclip", platforms: [.macOS(.v13)], products: [.exec
     .executableTarget(name: "KclipPasteService", dependencies: ["KclipPasteProtocol", "KclipPasteSandbox"]),
     .target(name: "KclipPlatform", dependencies: ["KclipCore"]),
     .executableTarget(name: "KclipApp", dependencies: ["KclipCore", "KclipPlatform", "KclipPasteProtocol", "Sparkle"], linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]),
+    .executableTarget(name: "KclipSecurityTests", dependencies: ["KclipPlatform", "KclipPasteProtocol"], path: "Tests/KclipSecurityTests"),
     .executableTarget(name: "KclipDiagnostics", dependencies: ["KclipCore", "KclipPlatform", "KclipPasteProtocol"], path: "Tests/KclipDiagnostics"),
     .executableTarget(name: "KclipCoreTests", dependencies: ["KclipCore"], path: "Tests/KclipCoreTests")
 ])

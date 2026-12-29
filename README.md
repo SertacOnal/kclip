@@ -102,6 +102,8 @@ If the app differs from the current cask, adoption may refuse. Continue using in
 
 Each macOS account creates its own random 256-bit key in its local, non-synchronizing login Keychain. CryptoKit AES-256-GCM encrypts the saved history. The publisher's signing keys are separate from your history key. macOS may request Keychain approval; permission behavior can change if an app's signing identity changes.
 
+From 0.1.5, replaying a history entry uses macOS’s current-device-only clipboard option and a transient marker. This limits Universal Clipboard sharing and discourages retention by cooperative clipboard managers; it does not hide text from every app on the same Mac.
+
 The clipboard GUI has App Sandbox enabled without network entitlements. Its direct-paste helper denies network and history-container access and receives no clipboard text or vault key over XPC.
 
 The update controller is created only after **Check for Updates…** is clicked. Launching kclip, opening Settings, or selecting Updates does not initialize it. A separate Sparkle downloader fetches the signed feed from GitHub; installation also requires your choice. System-profile sending is disabled, and kclip does not pass clipboard entries or keys to the updater. GitHub receives normal connection metadata and an app/Sparkle-version User-Agent.
@@ -119,7 +121,8 @@ Both the feed and update archive carry Sparkle signatures; the app is also Devel
 
 [The test report index](docs/test-reports/README.md) separates current results from historical investigations:
 
-- **88 core checks** and **12 release-tool tests** passed for 0.1.4.
+- **88 core checks**, **17 release/packaging tests**, and signed XPC/replay diagnostics passed for the 0.1.5 security changes.
+- [Security fix verification](docs/test-reports/2026-12-29-security-fixes.md): clean bundles, strict XPC identities and device-local replay.
 - Signed/notarized installation, Homebrew upgrades and a real in-app download/install/relaunch were exercised.
 - [Restart and Settings navigation](docs/test-reports/2026-12-29-offline-startup.md): no connections observed before clicking Check for Updates.
 - [Manual update audit](docs/test-reports/2026-12-29-manual-update.md): GitHub/CDN traffic, empty request bodies, and a review of clipboard-to-updater data flow.
@@ -146,7 +149,9 @@ python3 -m unittest discover -s Tests/ReleaseTools -q
 ./scripts/build.sh
 ```
 
-The output is `dist/kclip.app`. Builds are ad-hoc signed unless a signing identity is configured; keep them separate from your everyday Developer ID-signed installation.
+The output is `dist/kclip.app`. Builds are ad-hoc signed unless a signing identity is configured; keep them separate from your everyday Developer ID-signed installation. The production paste helper requires the configured Developer ID publisher; use the isolated debug diagnostics for ad-hoc helper tests.
+
+`./scripts/security-tests.sh` runs replay and XPC identity regressions plus signed release diagnostics; it requires the configured Developer ID identity and is also run by the publisher.
 
 `./scripts/diagnostics.sh` runs sandbox, Keychain and XPC checks with synthetic data, an independent temporary Keychain item and a named test pasteboard. It does not read or change the general clipboard. A system Keychain prompt may require manual approval.
 
@@ -155,10 +160,10 @@ The output is `dist/kclip.app`. Builds are ad-hoc signed unless a signing identi
 Maintainers with signing credentials configured can publish committed changes from `main` with:
 
 ```sh
-python3 scripts/publish.py 0.1.5 --build 6
+python3 scripts/publish.py 0.1.6 --build 7
 ```
 
-This is the next-version example after 0.1.4/build 5, not a release already published. The command runs tests, Developer ID signing, Apple notarization, GitHub Release publication and the Homebrew tap update. Use a new version/build each time; rerun the same command to resume interrupted publication. `--check` performs preflight only. See [the release runbook](docs/RELEASING.md) for prerequisites and recovery.
+This is the next-version example after 0.1.5/build 6, not a release already published. The command runs tests, Developer ID signing, Apple notarization, GitHub Release publication and the Homebrew tap update. Use a new version/build each time; rerun the same command to resume interrupted publication. `--check` performs preflight only. See [the release runbook](docs/RELEASING.md) for prerequisites and recovery.
 
 ## License
 

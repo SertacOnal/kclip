@@ -15,7 +15,7 @@ Bu backend, ThisDeviceOnly/Secure Enclave cihaz bağı sağlamaz. Şifreli geçm
 - App Sandbox açık, network.client/network.server yetkileri yoktur. Kendi web sunucusu, telemetri, analiz SDK’sı, uzaktan script yoktur; ayrı Sparkle güncelleme süreçleri aşağıda açıklanmıştır.
 - Ekran kilidi, uyku ve kullanıcı oturumu değişiminde arayüz kapanır; kayıt durur; görüntülenen kayıtlar bırakılır. İşletim sistemi oturum durumu ayrıca kontrol edilir. Kilit açılınca panoda bekleyen eski içerik kaydedilmez.
 - Anahtar önbelleğe alınmaz; her kasa işlemi Keychain üzerinden anahtarı alır. Pencere kapalıyken çözümlenmiş geçmiş yalnızca işlem süresince kullanılır. Swift/OS bellek kopyalarının sıfırlanması, swap/crash dump içeriğinin yokluğu garanti edilmez.
-- Genel pano başka uygulamalarca okunabilir. Kullanıcı seçilen kaydı panoya kopyaladığında içerik tekrar sistem panosundadır. kclip bunu tüm uygulamalardan gizleyemez.
+- Genel pano başka uygulamalarca okunabilir. Kullanıcı seçilen kaydı panoya kopyaladığında içerik tekrar sistem panosundadır. 0.1.5 itibarıyla bu yazım currentHostOnly ile cihazla sınırlanır; transient işareti uyumlu pano yöneticilerinden yeniden kaydetmemelerini ister. kclip bunu tüm uygulamalardan gizleyemez.
 - Hassas/geçici/otomatik pano işaretleri atlanır. Her parola yöneticisi veya kaynak bu işaretleri koymaz. Kaynak dışlaması öndeki uygulamayı kullanır; arka planda pano yazan gerçek kaynak kesin tespit edilemez. Sırlarla çalışırken duraklatın.
 - Modern macOS pano erişim izni ve Keychain izinleri işletim sisteminin denetimindedir. Uygulama güvenlik uyarılarını atlatmaz.
 
@@ -42,7 +42,7 @@ Kayıt kullanıcı isteğiyle varsayılan açık hale getirilmiştir. Süreli du
 
 Ana uygulamanın App Sandbox ve ağ yasağı korunur. Otomatik yapıştırma, paket içindeki `local.kclip.paste` XPC yardımcısında gerçekleşir. Bu yardımcı App Sandbox içinde çalışmaz; başlangıçta ayrı bir Seatbelt profili uygulayarak tüm ağ erişimini ve `~/Library/Containers/local.kclip` içindeki dosyalara okuma/yazmayı yasaklar. Profil uygulanamazsa kapanır. Bu API eskimiş olduğundan farklı macOS sürümlerinde yeniden doğrulanmalıdır.
 
-Yardımcı sadece aynı uygulama paketinden gelen, kod imzası doğrulanan XPC istemcisini kabul eder. Mesajlarda metin/anahtar yoktur; hedef PID ve pano değişim sayacı aktarılır. Yardımcı pano metnini okumaz; yalnızca kullanıcı seçiminden sonra önceki uygulamayı öne getirip Cmd-V gönderir. macOS Erişilebilirlik izni gerekir ve kullanıcı tarafından verilir. Bu izin işletim sistemi düzeyinde geniş uygulama kontrolü yetkisidir; yardımcıda klavye dinleme veya keylogger yoktur.
+Yardımcı sadece aynı uygulama paketinden gelen, beklenen uygulama kimliği ve yayıncının Apple Developer ID/Team ID şartını sağlayan XPC istemcisini kabul eder. Bağlantıdaki mesaj göndericisi ayrıca macOS NSXPC kod imzası şartıyla doğrulanır; ana uygulama da yardımcının kimliğini sınırlar. Mesajlarda metin/anahtar yoktur; hedef PID ve pano değişim sayacı aktarılır. Yardımcı pano metnini okumaz; yalnızca kullanıcı seçiminden sonra önceki uygulamayı öne getirip Cmd-V gönderir. macOS Erişilebilirlik izni gerekir ve kullanıcı tarafından verilir. Bu izin işletim sistemi düzeyinde geniş uygulama kontrolü yetkisidir; yardımcıda klavye dinleme veya keylogger yoktur.
 
 Kilitli oturum, kaybolan hedef, değişen ön plan uygulaması/pano, basılı kısayol tuşları ve zaman aşımı durumları kontrol edilir. Başka bir uygulamaya odağın geçmesi yapıştırmayı iptal eder. Cmd-V gönderilmesi hedef uygulamanın metni kabul ettiğini doğrulamaz; hedefin davranışı uygulamaya bağlıdır. Terminal gibi uygulamalar yapıştırılan metni kendi kurallarıyla işleyebilir. Yardımcı Enter göndermez.
 
@@ -61,3 +61,7 @@ The GUI receives only the two Sparkle installer Mach-lookup exceptions (`local.k
 Updates are served over HTTPS from GitHub Releases. Both the appcast and the ZIP are signed using Sparkle's Ed25519 tools and a separate publisher key stored in the maintainer's login Keychain (`kclip-updates`). Only its public key is embedded in the app. The app requires a signed feed, matching feed bundle identifier, and archive verification before extraction; updated code also uses Developer ID signing and notarization. A compromised publisher/build chain remains a risk. The public feed signature is verified by the release tooling after generation.
 
 Homebrew is still supported. Sparkle updates the application bundle, not Homebrew's receipt or the history/key store. A subsequent Homebrew upgrade may reinstall the current bundle; avoid simultaneous update operations.
+
+## Security hardening in 0.1.5
+
+Builds use fresh staging directories and validate bundle inventory and symlink containment before signing. Production paste XPC peers require the expected identifier and Developer ID publisher, with connection-bound message validation. Clipboard replay is marked current-host-only and transient. See the [fix verification report](docs/test-reports/2026-12-29-security-fixes.md) for regression tests and remaining limits.
