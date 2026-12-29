@@ -19,7 +19,7 @@ Kayıt **varsayılan olarak açıktır**; yalnızca yeni kopyalanan metinler kay
 
 - Menü çubuğundaki pano simgesinden açın. Başlangıç kısayolu `⌘⇧V`; **Settings → General → Clipboard shortcut → Change** ile kendi tuş kombinasyonunuzu kaydedin. **Use ⌘⇧V & take over** varsayılanı geri yükler ve macOS exclusive kayıt ile paylaşılan kısayolların önüne geçer. Başka bir uygulama exclusive kayıt tutuyorsa işlem hata verir ve önceki kısayol korunur. Bu sürüme ilk geçişte eski kısayol ⌘⇧V olur; daha sonraki özel seçimler korunur.
 - Arama kutusu yalnızca pano geçmişini filtreler.
-- Oklarla kayıt seçip Enter’a basın veya bir kayda tek tıklayın: kclip, önceki uygulamayı öne getirip Cmd-V gönderir. İlk kullanımda **Settings → Privacy → Enable direct paste** üzerinden macOS Erişilebilirlik izni gerekir. İzin yoksa metin panoya kopyalanır ve izin açıklaması gösterilir. Command/Shift ile tıklama yalnızca çoklu seçim yapar. Odak/pano değişirse doğrudan yapıştırma iptal edilir.
+- Oklarla kayıt seçip Enter’a basın veya bir kayda tek tıklayın: kclip, önceki uygulamayı öne getirip Cmd-V gönderir. İlk kullanımda **Settings → Permissions → Open macOS Settings…** üzerinden macOS Erişilebilirlik izni gerekir. İzin yoksa metin panoya kopyalanır ve Permissions sekmesinde açıklama gösterilir; tekrar tekrar uyarı penceresi açılmaz. Command/Shift ile tıklama yalnızca çoklu seçim yapar. Odak/pano değişirse doğrudan yapıştırma iptal edilir.
 - Command/Shift ile birden fazla satır seçip **Seçileni sil** kullanın. **Tümünü sil** ayrıca onay ister. Silme şifreli dosyaya da uygulanır.
 - Varsayılan: 100 kayıt / 7 gün. Ayarlardan 50–1000 kayıt ve 1–90 gün seçilebilir. Her kayıt en fazla 64 KiB, toplam metin en fazla 4 MiB olur. Eski kayıtlar yeni kopyalama, açma veya açık oturumdaki periyodik bakımda temizlenir.
 - Uygulama hariç tutma listesi bundle ID kullanır. Ön plandaki uygulama kaynak tahminidir; kesin kaynak tespiti değildir. Parola yöneticileri için varsayılan dışlamalar ve hassas pano işaretleri kullanılır.
@@ -43,3 +43,6 @@ Sandbox açık; ağ istemci/sunucu yetkileri yok. Telemetri, bulut, içerik logl
 Test çalıştırıcısı XCTest gerektirmez, yalnızca Swift ve sentetik veriler kullanır; başarısızlıkta nonzero exit verir. Diagnostics ayrı sandbox uygulaması üretir, ayrı/geçici Keychain öğesi ve özel isimli pano kullanır; gerçek sistem panosunu okumaz/değiştirmez. Sistem izin penceresi gerekirse size aittir.
 
 Kaynaklar: `KclipCore` geçmiş/şifreli depo; `KclipPlatform` Keychain, kısayol ve pano adaptörleri; `KclipApp` AppKit arayüzü. Kaynak kod ile çalışma zamanı kasası ayrı tutulur.
+
+### İzin durumunu kontrol etme
+Settings → Permissions, doğrudan yapıştırma erişimini yardımcı süreçten sorgular ve isteğe bağlı otomatik başlatma durumunu gösterir. Settings açılınca, pencereye geri dönünce veya Check again ile yenilenir. Open macOS Settings… ilgili izin ekranını açar; izin kullanıcı tarafından etkinleştirilir. Yerel ad-hoc güncelleme sonrası açık görünen eski izin geçersiz olabilir; kclip iznini kapatıp açmak ve uygulamayı yeniden başlatmak gerekebilir. Yardımcı süreç yanıt vermezse kontrol beş saniyede zaman aşımına uğrar; izin verilmiş varsayılmaz.

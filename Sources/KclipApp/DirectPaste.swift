@@ -28,9 +28,15 @@ final class DirectPaste {
         return connection?.remoteObjectProxyWithErrorHandler { _ in DispatchQueue.main.async {failure()} } as? PasteServiceProtocol
     }
     func checkPermission(request:Bool,completion:@escaping (Bool,String?)->Void) {
-        guard let proxy=proxy(failure:{completion(false,"The direct-paste helper could not be reached.")}) else {completion(false,"The direct-paste helper could not be reached.");return}
-        proxy.permission(request:request) { allowed in DispatchQueue.main.async {completion(allowed,nil)} }
+        var completed=false
+        let finish:(Bool,String?)->Void={ allowed,error in
+            guard !completed else {return};completed=true;completion(allowed,error)
+        }
+        guard let proxy=proxy(failure:{finish(false,"The direct-paste helper could not be reached.")}) else {finish(false,"The direct-paste helper could not be reached.");return}
+        proxy.permission(request:request) { allowed in DispatchQueue.main.async {finish(allowed,nil)} }
+        DispatchQueue.main.asyncAfter(deadline:.now()+5) {finish(false,"The permission check timed out.")}
     }
+
     func cancel() {request=UUID();(connection?.remoteObjectProxy as? PasteServiceProtocol)?.cancel()}
     func paste(changeCount:Int,completion:@escaping (String?)->Void) {
         let token=UUID();request=token

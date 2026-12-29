@@ -20,6 +20,12 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     var onShortcut: ((Shortcut)throws->Void)?
     var onPreferences: (()->Bool)?
     var onDirectPastePermission:(()->Void)?
+    var onCheckPastePermission:((@escaping (Bool,String?)->Void)->Void)?
+    private let pasteStatus=NSTextField(wrappingLabelWithString:"Checking…")
+    private let pasteHelp=NSTextField(wrappingLabelWithString:"")
+    private let pasteAccess=NSButton(title:"Open macOS Settings…",target:nil,action:nil)
+    private let startupStatus=NSTextField(wrappingLabelWithString:"")
+    private var permissionCheck=UUID()
     var onReset: (()->Void)?
     init() {
         let window=NSWindow(contentRect:NSRect(x:0,y:0,width:840,height:760),styleMask:[.titled,.closable],backing:.buffered,defer:false)
@@ -52,7 +58,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         }
         func heading(_ title:String,_ subtitle:String)->NSView {vertical([text(title,23,.semibold),text(subtitle,12,.regular,true)],spacing:5)}
         let tabs=NSStackView();tabs.orientation = .horizontal;tabs.spacing=8;tabs.translatesAutoresizingMaskIntoConstraints=false
-        for (index,item) in [("General","gearshape"),("History","clock.arrow.circlepath"),("Privacy","lock.shield")].enumerated() {
+        for (index,item) in [("General","gearshape"),("History","clock.arrow.circlepath"),("Privacy","lock.shield"),("Permissions","checkmark.shield")].enumerated() {
             let button=NSButton(title:item.0,target:self,action:#selector(changePage(_:)))
             button.image=NSImage(systemSymbolName:item.1,accessibilityDescription:nil)?.withSymbolConfiguration(.init(pointSize:23,weight:.regular))
             button.imagePosition = .imageAbove;button.isBordered=false;button.font = .systemFont(ofSize:12,weight:.semibold)
@@ -106,16 +112,27 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         ],spacing:16)
         let reset=NSButton(title:"Reset vault…",target:self,action:#selector(resetVault));reset.bezelStyle = .rounded;reset.contentTintColor = .systemRed
         let resetRow=NSStackView(views:[text("Locked or damaged vault?",13,.medium),NSView(),reset]);resetRow.orientation = .horizontal
-        let pasteAccess=NSButton(title:"Enable direct paste…",target:self,action:#selector(directPastePermission))
-        pasteAccess.bezelStyle = .rounded
+        pasteAccess.target=self;pasteAccess.action=#selector(directPastePermission);pasteAccess.bezelStyle = .rounded
+        pasteStatus.font = .systemFont(ofSize:13,weight:.semibold)
+        pasteHelp.font = .systemFont(ofSize:12);pasteHelp.textColor = .secondaryLabelColor
+        startupStatus.font = .systemFont(ofSize:12);startupStatus.textColor = .secondaryLabelColor
+        let recheck=NSButton(title:"Check again",target:self,action:#selector(refreshPermissions));recheck.bezelStyle = .rounded
+        let accessActions=NSStackView(views:[pasteAccess,recheck,NSView()]);accessActions.spacing=12
+        let startupSettings=NSButton(title:"Open Login Items…",target:self,action:#selector(openLoginItems));startupSettings.bezelStyle = .rounded
+        let permissions=vertical([
+            heading("Permissions","See what is ready and finish setup when needed."),
+            card([text("Direct paste",15,.semibold),pasteStatus,pasteHelp,accessActions],tinted:true),
+            card([text("Launch at login · Optional",13,.semibold),startupStatus,startupSettings]),
+            card([text("Clipboard & encrypted history",13,.semibold),text("Clipboard history does not need Accessibility access. The login Keychain may ask you to allow kclip when opening encrypted history, especially after an update. That approval is handled by macOS when needed.",12,.regular,true)]),
+            text("Checks run when Settings opens and when you return to this window. macOS requires you to enable access yourself.",11,.regular,true)
+        ],spacing:16)
         let privacy=vertical([
             heading("Privacy","Stored on your Mac. Under your control."),
-            card([pasteAccess,text("Direct paste requires Accessibility access. The helper only sends Command-V after you select an entry; it has no network access. Your history remains in the sandboxed app.",11,.regular,true)]),
             card([text("Encrypted & local",15,.semibold),text("History is encrypted with AES-256-GCM. The key is stored in your login Keychain. No cloud, analytics or network access.",12,.regular,true)],tinted:true),
             card([text("Your login Keychain",13,.semibold),text("This local build has no hardware device binding. macOS may ask for permission again after an update.",12,.regular,true),text("Sensitive content",13,.semibold),text("Content marked as sensitive is skipped. The source is inferred from the frontmost app; not all secrets can be detected. Pause recording when needed.",12,.regular,true)]),
             card([resetRow,text("For a lost key or a damaged vault. Resetting permanently deletes the vault and its key. You will be asked to confirm.",11,.regular,true)])
         ],spacing:16)
-        pages=[general,history,privacy]
+        pages=[general,history,privacy,permissions]
         for page in pages {
             page.translatesAutoresizingMaskIntoConstraints=false;host.addSubview(page)
             NSLayoutConstraint.activate([page.leadingAnchor.constraint(equalTo:host.leadingAnchor),page.trailingAnchor.constraint(equalTo:host.trailingAnchor),page.topAnchor.constraint(equalTo:host.topAnchor),page.bottomAnchor.constraint(lessThanOrEqualTo:host.bottomAnchor)])
@@ -149,6 +166,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         if isRecording { finishRecording();message.stringValue="" }
         window?.makeFirstResponder(window?.contentView)
         selectPage(sender.tag)
+        if sender.tag == 3 {refreshPermissions()}
     }
     private func selectPage(_ index:Int) {
         for (i,page) in pages.enumerated() { page.isHidden=i != index }
@@ -177,6 +195,42 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         } catch { login.state=SMAppService.mainApp.status == .enabled ? .on : .off;message.stringValue="Could not update launch at login: \(error.localizedDescription)" }
     }
     @objc private func directPastePermission() { onDirectPastePermission?() }
+    @objc private func openLoginItems() { SMAppService.openSystemSettingsLoginItems() }
+    @objc private func refreshPermissions() {
+        let token=UUID();permissionCheck=token
+        pasteStatus.stringValue="Checking direct-paste access…";pasteStatus.textColor = .secondaryLabelColor
+        pasteAccess.isEnabled=false
+        switch SMAppService.mainApp.status {
+        case .enabled: startupStatus.stringValue="Enabled — kclip starts when you log in."
+        case .requiresApproval: startupStatus.stringValue="Approval needed — enable kclip in macOS Login Items."
+        case .notRegistered: startupStatus.stringValue="Off — turn on Launch kclip at login in General if you want it."
+        case .notFound: startupStatus.stringValue="Unavailable — keep kclip in Applications and try again."
+        @unknown default: startupStatus.stringValue="Status unavailable — check macOS Login Items."
+        }
+        login.state=SMAppService.mainApp.status == .enabled ? .on : .off
+        guard let check=onCheckPastePermission else {
+            pasteStatus.stringValue="Check unavailable";pasteHelp.stringValue="Close Settings and try again.";return
+        }
+        check { [weak self] allowed,error in
+            guard let self,self.permissionCheck == token else {return}
+            self.pasteAccess.isEnabled = !allowed
+            if let error {
+                self.pasteStatus.stringValue="Could not check access";self.pasteStatus.textColor = .systemOrange
+                self.pasteHelp.stringValue=error + " Quit and reopen kclip, then check again."
+                self.pasteAccess.isEnabled=false
+            } else if allowed {
+                self.pasteStatus.stringValue="Allowed — direct paste is ready";self.pasteStatus.textColor = .systemGreen
+                self.pasteHelp.stringValue="Select an entry with Return or a click to paste into your previous app."
+            } else {
+                self.pasteStatus.stringValue="Access needed — direct paste is unavailable";self.pasteStatus.textColor = .systemOrange
+                self.pasteHelp.stringValue="Open macOS Settings and enable kclip under Accessibility (Device Control and Data Access on newer macOS versions). Authenticate if asked, then return here. If already enabled after a local update, turn kclip off and on again; reopen kclip if needed. This lets kclip send Command-V to your previous app."
+            }
+        }
+    }
+    func showPermissions(note:String) {
+        message.stringValue=note;selectPage(3);refreshPermissions()
+    }
+    func windowDidBecomeKey(_ notification:Notification) {refreshPermissions()}
     @objc private func resetVault() { onReset?() }
     func windowWillClose(_ notification:Notification) { finishRecording() }
     deinit { if let eventMonitor { NSEvent.removeMonitor(eventMonitor) } }

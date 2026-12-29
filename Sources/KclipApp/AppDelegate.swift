@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let prefs=Preferences()
     private let directPaste=DirectPaste()
     private var pasteSelection=UUID()
+    private var requestedPasteAccess=false
     private let recording=RecordingSchedule()
     private var recordingTimer:Timer?
     private let keys=KeychainKey(service:(Bundle.main.bundleIdentifier ?? "local.kclip") + ".history.v1")
@@ -226,10 +227,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         directPaste.checkPermission(request:false) { [weak self] allowed,helperError in
             guard let self,self.pasteSelection == selection,self.mainWindow.window?.isVisible == true,self.session.check(available:self.userSessionAvailable()),board.changeCount == change else {return}
             guard allowed else {
-                let alert=NSAlert();alert.messageText="Enable direct paste"
-                alert.informativeText=helperError ?? "The text is copied. Direct paste needs Accessibility access for kclip (or kclip Paste) in System Settings → Privacy & Security → Accessibility. After enabling it, select the item again."
-                alert.addButton(withTitle:"Open Accessibility Settings");alert.addButton(withTitle:"Copy only")
-                if alert.runModal() == .alertFirstButtonReturn {self.enableDirectPaste()}
+                self.showSettings()
+                self.settings?.showPermissions(note:helperError ?? "Text copied. Direct paste is unavailable; check access below. You can still paste with Command-V.")
                 return
             }
             self.mainWindow.close()
@@ -240,7 +239,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
     private func enableDirectPaste() {
-        directPaste.checkPermission(request:true) { allowed,error in
+        let request = !requestedPasteAccess;requestedPasteAccess=true
+        directPaste.checkPermission(request:request) { allowed,error in
             if let error {let alert=NSAlert();alert.messageText="Direct paste is unavailable";alert.informativeText=error;alert.runModal();return}
             if !allowed,let url=URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {NSWorkspace.shared.open(url)}
         }
@@ -262,6 +262,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if self.recording.isRecording() || FileManager.default.fileExists(atPath:self.vaultURL.path) { return self.perform { _ = try self.repository.read() } }
                 return true
             }
+            controller.onCheckPastePermission={ [weak self] completion in self?.directPaste.checkPermission(request:false,completion:completion) }
             controller.onDirectPastePermission={ [weak self] in self?.enableDirectPaste() }
             controller.onRecordingControl={ [weak self] anchor in self?.showRecordingMenu(anchor) }
             controller.updateRecording(recordingSummary)

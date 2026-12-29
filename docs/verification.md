@@ -75,3 +75,10 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Authenticated XPC connection from sandboxed diagnostics succeeded. Invalid paste requests failed closed. Existing 88 core checks and all diagnostics passed.
 - Helper requires Accessibility, checks session availability, target identity/frontmost app, clipboard change count and released modifiers, then sends only Cmd-V. It never receives clipboard text over XPC. Cancellation and timeout prevent pending work; clipboard-only fallback explains missing permission.
 - Installed release and nested signatures verified. No real cross-application paste is claimed verified yet: user Accessibility authorization and an end-to-end synthetic document test remain pending.
+
+## Permissions settings and repeated prompt handling
+
+- Added Permissions tab with live helper access check, optional SMAppService startup state, contextual instructions, explicit settings links and Check again. Checks run on window activation and tab selection without requesting permission.
+- Permission queries have a five-second timeout and deliver their result only once; stale UI replies are ignored.
+- Missing access now opens the permissions page with a copied-text notice, rather than a repeated modal alert. Native permission prompting is limited to the first explicit setup request per launch.
+- 88 core checks passed; release build and sandbox/XPC diagnostics passed. Installed Permissions UI displayed missing direct-paste access and enabled login startup; settings button opened Device Control and Data Access. The OS toggle was on while the helper check was false. Installed code requirement is cdhash-bound (ad-hoc), consistent with permission invalidation after updates. Actual direct paste remains unverified.
