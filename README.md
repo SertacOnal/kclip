@@ -71,7 +71,7 @@ The output is `dist/kclip.app`. Builds are ad-hoc signed unless a signing identi
 Maintainers with signing credentials configured can publish committed changes from `main` with:
 
 ```sh
-python3 scripts/publish.py 0.1.1 --build 2
+python3 scripts/publish.py 0.1.2 --build 3
 ```
 
 This runs tests, Developer ID signing, Apple notarization, GitHub Release publication and the Homebrew tap update. Use a new version/build each time; rerun the same command to resume an interrupted publication. `--check` performs preflight only. See [the release runbook](docs/RELEASING.md) for prerequisites and recovery.

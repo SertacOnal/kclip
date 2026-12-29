@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = 'SertacOnal/kclip'
@@ -57,6 +58,16 @@ def release_info(tag):
     return next((r for page in json.loads(pages) for r in page if r['tag_name'] == tag), None)
 
 
+def visible_release(tag, names=()):
+    # GitHub's list API can briefly lag release creation or asset uploads.
+    for attempt in range(6):
+        result = release_info(tag)
+        if result and set(names).issubset({a['name'] for a in result['assets']}):
+            return result
+        if attempt < 5: time.sleep(2)
+    raise ValueError('GitHub release metadata is not visible yet; rerun the same command to resume.')
+
+
 def check_asset(asset, path):
     if asset.get('digest') == 'sha256:' + digest(path):
         return
@@ -73,7 +84,7 @@ def publish_assets(tag, files, notes):
     if release is None:
         run('gh', 'release', 'create', tag, '--repo', REPO, '--verify-tag', '--draft',
             '--title', 'kclip ' + tag[1:], '--notes-file', notes)
-        release = release_info(tag)
+        release = visible_release(tag)
     for path in files:
         asset = next((a for a in release['assets'] if a['name'] == path.name), None)
         if asset:
@@ -82,7 +93,7 @@ def publish_assets(tag, files, notes):
             run('gh', 'release', 'upload', tag, path, '--repo', REPO)
         else:
             raise ValueError('Published release is missing an asset; refusing to modify it.')
-    release = release_info(tag)
+    release = visible_release(tag, [p.name for p in files])
     for path in files:
         asset = next(a for a in release['assets'] if a['name'] == path.name)
         check_asset(dict(asset, release_tag=tag), path)

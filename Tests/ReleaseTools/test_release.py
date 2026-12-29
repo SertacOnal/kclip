@@ -13,6 +13,16 @@ import release
 
 
 class PublicationTests(unittest.TestCase):
+    def test_github_eventual_visibility_is_retried(self):
+        draft = {'draft': True, 'assets': [{'name': 'app.zip'}]}
+        with patch.object(publish, 'release_info', side_effect=[None, {'assets': []}, draft]), patch.object(publish.time, 'sleep'):
+            self.assertEqual(publish.visible_release('v1.0.0', ['app.zip']), draft)
+
+    def test_github_visibility_timeout_stops_without_recreating(self):
+        with patch.object(publish, 'release_info', return_value=None), patch.object(publish.time, 'sleep'), patch.object(publish, 'run') as execute:
+            with self.assertRaises(ValueError): publish.visible_release('v1.0.0')
+            execute.assert_not_called()
+
     def test_versions_cannot_escape_paths(self):
         for value in ('../1.2.3', 'v1.2.3', '01.2.3', '1.2', '1.2.3;touch x'):
             with self.assertRaises(ValueError): publish.version_tuple(value)

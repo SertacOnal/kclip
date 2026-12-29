@@ -7,10 +7,10 @@ Status: publisher Developer ID signing and local notarization credentials verifi
 Commit the intended changes on `main`, then run from the kclip checkout:
 
 ```sh
-python3 scripts/publish.py 0.1.1 --build 2
+python3 scripts/publish.py 0.1.2 --build 3
 ```
 
-Choose a new `x.y.z` version and an increasing integer build (1–9999). The example is the next version after 0.1.0/build 1, not a release already published. Optional `--notes work/release-notes.md` uses your release notes; otherwise commit subjects since the latest release are used. Review commit subjects before publishing because they become public release notes.
+Choose a new `x.y.z` version and an increasing integer build (1–9999). The example is the next version after 0.1.1/build 2, not a release already published. Optional `--notes work/release-notes.md` uses your release notes; otherwise commit subjects since the latest release are used. Review commit subjects before publishing because they become public release notes.
 
 This command checks the clean source tree, branch, configured repository, GitHub push permissions, local signing identity and notarization credentials. It runs the release-tool regression tests and app core tests, builds and signs, waits for Apple notarization, staples and checks Gatekeeper, pushes the exact source commit and tag, verifies uploads in a draft GitHub Release, publishes it and updates the public Homebrew Cask after style/online audit. It uses a dedicated tap clone under ignored `work/`; other local tap checkouts and the installed app are untouched. The temporary audit Cask is explicitly trusted for Homebrew 7, then untrusted and untapped when the audit ends.
 
@@ -19,7 +19,7 @@ Prerequisites: Apple Silicon macOS, Command Line Tools, Python 3.9+, `gh`, Homeb
 Read-only preflight (no build, notarization submission or publication):
 
 ```sh
-python3 scripts/publish.py 0.1.1 --build 2 --check
+python3 scripts/publish.py 0.1.2 --build 3 --check
 ```
 
 ### Resume and failure behavior
