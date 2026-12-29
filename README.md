@@ -139,32 +139,6 @@ brew uninstall --cask SertacOnal/tap/kclip
 
 For a manual installation, quit kclip and move the app from Applications to Trash. Removing the app preserves history and Keychain data. Clear history from inside kclip first if you want to remove the saved entries; this does not erase system backups or the current clipboard.
 
-## Build and test
-
-Install Apple's Command Line Tools, then run from the checkout:
-
-```sh
-./scripts/verify.sh
-python3 -m unittest discover -s Tests/ReleaseTools -q
-./scripts/build.sh
-```
-
-The output is `dist/kclip.app`. Builds are ad-hoc signed unless a signing identity is configured; keep them separate from your everyday Developer ID-signed installation. The production paste helper requires the configured Developer ID publisher; use the isolated debug diagnostics for ad-hoc helper tests.
-
-`./scripts/security-tests.sh` runs replay and XPC identity regressions plus signed release diagnostics; it requires the configured Developer ID identity and is also run by the publisher.
-
-`./scripts/diagnostics.sh` runs sandbox, Keychain and XPC checks with synthetic data, an independent temporary Keychain item and a named test pasteboard. It does not read or change the general clipboard. A system Keychain prompt may require manual approval.
-
-## Publish a new version
-
-Maintainers with signing credentials configured can publish committed changes from `main` with:
-
-```sh
-python3 scripts/publish.py 0.1.6 --build 7
-```
-
-This is the next-version example after 0.1.5/build 6, not a release already published. The command runs tests, Developer ID signing, Apple notarization, GitHub Release publication and the Homebrew tap update. Use a new version/build each time; rerun the same command to resume interrupted publication. `--check` performs preflight only. See [the release runbook](docs/RELEASING.md) for prerequisites and recovery.
-
 ## License
 
 [MIT](LICENSE) © 2026 Sertaç Önal.

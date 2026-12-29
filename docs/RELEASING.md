@@ -54,6 +54,22 @@ xcrun notarytool store-credentials kclip-notary
 
 Use your Apple ID, Team ID and an Apple app-specific password when prompted, or configure an appropriate App Store Connect API key. Do not paste credentials into chat, commit them or put passwords in shell command arguments. `notarytool`/`stapler` must be available through `xcrun`; recent Command Line Tools also include notarytool.
 
+## Build and test
+
+Install Apple's Command Line Tools, then run from the checkout:
+
+```sh
+./scripts/verify.sh
+python3 -m unittest discover -s Tests/ReleaseTools -q
+./scripts/build.sh
+```
+
+The output is `dist/kclip.app`. Builds are ad-hoc signed unless a signing identity is configured; keep them separate from your everyday Developer ID-signed installation. The production paste helper requires the configured Developer ID publisher; use the isolated debug diagnostics for ad-hoc helper tests.
+
+`./scripts/security-tests.sh` runs replay and XPC identity regressions plus signed release diagnostics; it requires the configured Developer ID identity and is also run by the publisher.
+
+`./scripts/diagnostics.sh` runs sandbox, Keychain and XPC checks with synthetic data, an independent temporary Keychain item and a named test pasteboard. It does not read or change the general clipboard. A system Keychain prompt may require manual approval.
+
 ## Local builds with stable identity
 
 ```sh
