@@ -178,3 +178,11 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Production compilation passed; 88 core checks and 12 release tests passed. Fresh-account login/reboot behavior has not been tested on a separate account.
 
 - Released and installed 0.1.4/build 5 after notarization acceptance (62ec5439-6d47-49fd-accc-2f66037dc019). Installed nested Developer ID signatures verified. Settings displayed 0.1.4/build 5, recording on and Launch kclip at login checked. Clicking Check for Updates displayed “kclip 0.1.4 is currently the newest version available.”
+
+## 0.1.5 security fixes: publication and installed checks
+
+- Source `8ac29754cf52a4a03afa422a652673b3dc18a743`, version 0.1.5/build 6. Apple accepted submission `f4db7d73-2be9-48a9-ba7b-6c3b65e9518a`; stapling, nested Developer ID checks and Gatekeeper assessment passed. GitHub release and Homebrew tap were published after all automated gates passed.
+- Homebrew upgraded this Mac from 0.1.4 to 0.1.5. Installed signature/staple/Gatekeeper checks passed; Settings displayed 0.1.5/build 6, Recording on, Launch at login enabled and Direct paste Allowed. Existing history loaded.
+- Automated gates: 88 core checks, 17 release/packaging tests, host-only replay and named-pasteboard integration, four real XPC identity scenarios, and signed release-helper diagnostics passed. Separate debug diagnostics also passed. See [security-fix report](test-reports/2026-12-29-security-fixes.md).
+- UI automation selected an existing harmless test entry, but Enter-to-paste into a separate synthetic target did not yield visible text. Manual Cmd-V via automation did populate that target. The cause was not established; do not claim successful end-to-end Enter paste on 0.1.5 from this run. No broad permission changes were made, and this limitation does not invalidate the signed-XPC or clipboard-policy tests. The temporary target was stopped. Physical keyboard verification remains outstanding.
+- A two-device Handoff test was not performed; current-host-only behavior is covered at the API policy boundary and named-pasteboard integration level.

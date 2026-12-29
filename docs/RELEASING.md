@@ -1,6 +1,6 @@
 # Signing and release runbook
 
-Status: version 0.1.4/build 5 is Developer ID signed, notarized, stapled, published on GitHub and installed locally. The public SertacOnal/tap cask is updated; Homebrew installation/upgrades and online audit passed. The in-app download/install/relaunch flow was verified with the 0.1.3 release. Distribution targets Apple Silicon only; Intel/universal support needs separate build and device testing.
+Status: version 0.1.5/build 6 is Developer ID signed, notarized, stapled, published on GitHub and installed locally. The public SertacOnal/tap cask is updated; Homebrew installation/upgrades and online audit passed. The in-app download/install/relaunch flow was verified with the 0.1.3 release. Distribution targets Apple Silicon only; Intel/universal support needs separate build and device testing.
 
 ## One-command publication (recommended)
 

@@ -32,3 +32,7 @@ Tests verify the device-local option, publication order, failure behavior, actua
 - `publish.py` now runs `security-tests.sh` before preparing a public package, so these signed-peer/replay/release-helper checks gate future releases as well.
 
 All fixture data is synthetic. Signing keys stayed in Keychain. Actual installed-app checks after release are recorded in the verification journal. Other conditional threat-model recommendations are not claimed fixed by this release.
+
+## Installed release outcome
+
+0.1.5/build 6 was accepted by Apple, published to GitHub/Homebrew and installed through a 0.1.4 → 0.1.5 Homebrew upgrade. Installed integrity checks and the permissions screen passed. The separate UI automation attempt did not verify Enter-to-paste into its test target; physical-key verification and a two-device Handoff test remain outstanding. See the [verification journal](../verification.md) for exact scope.
