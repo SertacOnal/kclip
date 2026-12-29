@@ -140,3 +140,9 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Added eight offline regression tests covering version/path validation, interrupted draft upload, mismatched asset refusal, immutable public releases, notarization rejection, interrupted submission ambiguity, source/checksum mismatch and successful resume without re-submitting.
 - Core suite remains 88 checks with zero failures. Validated Homebrew 7 temporary-tap style and online audit against the existing 0.1.0 public artifact; temporary trust/tap removed afterwards.
 - No new app release was generated to test this tooling. Full end-to-end publication of a new version remains to be exercised on the next intended release; existing real signing/notarization and public download checks are recorded above.
+
+## Settings version and Terminal-based updates
+
+- Added version/build labels from bundle metadata and a dedicated Updates settings page. Owner chose explicit Terminal/Homebrew actions to preserve the main app's network sandbox.
+- Bundled fixed commands are copied before signing. Check and update perform Homebrew refresh; update upgrades only kclip (or adopts an identical manual install), then reopens on success. No forced replacement, history/key access, dynamic command interpolation, or new network entitlement.
+- Swift build passed. Nine new mocked Homebrew regression tests cover available/current/manual states, malformed response, failed refresh/upgrade, targeted upgrade, safe adoption, and invalid actions. All 17 Python release/update tests pass; app core remains 88/88. Real Settings-to-Terminal launch and the published upgrade are checked separately below.

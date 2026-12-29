@@ -25,6 +25,9 @@ cp "$BIN/KclipPasteService" "$SERVICE/Contents/MacOS/kclip-paste"
 cp Resources/PasteService-Info.plist "$SERVICE/Contents/Info.plist"
 
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+mkdir -p "$APP/Contents/Resources/Updates"
+cp Resources/Updates/* "$APP/Contents/Resources/Updates/"
+chmod +x "$APP/Contents/Resources/Updates/"*.command
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 python3 scripts/bundle-version.py "$APP" "$SERVICE"
 if [ "$SIGN_IDENTITY" = - ]; then

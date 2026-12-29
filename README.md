@@ -37,6 +37,8 @@ brew update
 brew upgrade --cask SertacOnal/tap/kclip
 ```
 
+Settings → Updates displays the current version/build and offers **Check for Updates…** and **Update & Quit…**. These open Terminal to run Homebrew. The check prints its result there; update quits kclip and reopens it after success. Homebrew must already be installed. Errors remain visible in Terminal, and no other installed packages are upgraded.
+
 Updates are delivered through the [project's Homebrew tap](https://github.com/SertacOnal/homebrew-tap), not an in-app updater. History and the per-user Keychain key are preserved. macOS may require permission again after a signing-identity change; ordinary releases retain the publisher and bundle identity.
 
 ```sh

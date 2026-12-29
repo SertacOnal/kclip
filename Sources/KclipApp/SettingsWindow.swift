@@ -27,6 +27,8 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let startupStatus=NSTextField(wrappingLabelWithString:"")
     private var permissionCheck=UUID()
     var onReset: (()->Void)?
+    var onUpdateStarted: (()->Void)?
+    private var openingTerminal=false
     init() {
         let window=NSWindow(contentRect:NSRect(x:0,y:0,width:840,height:760),styleMask:[.titled,.closable],backing:.buffered,defer:false)
         window.appearance=NSAppearance(named:.darkAqua);window.backgroundColor=Brand.surface
@@ -58,7 +60,7 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         }
         func heading(_ title:String,_ subtitle:String)->NSView {vertical([text(title,23,.semibold),text(subtitle,12,.regular,true)],spacing:5)}
         let tabs=NSStackView();tabs.orientation = .horizontal;tabs.spacing=8;tabs.translatesAutoresizingMaskIntoConstraints=false
-        for (index,item) in [("General","gearshape"),("History","clock.arrow.circlepath"),("Privacy","lock.shield"),("Permissions","checkmark.shield")].enumerated() {
+        for (index,item) in [("General","gearshape"),("History","clock.arrow.circlepath"),("Privacy","lock.shield"),("Permissions","checkmark.shield"),("Updates","arrow.down.circle")].enumerated() {
             let button=NSButton(title:item.0,target:self,action:#selector(changePage(_:)))
             button.image=NSImage(systemSymbolName:item.1,accessibilityDescription:nil)?.withSymbolConfiguration(.init(pointSize:23,weight:.regular))
             button.imagePosition = .imageAbove;button.isBordered=false;button.font = .systemFont(ofSize:12,weight:.semibold)
@@ -78,7 +80,9 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         record.setAccessibilityLabel("Change the launch shortcut")
         login.state=SMAppService.mainApp.status == .enabled ? .on : .off;login.target=self;login.action=#selector(loginChanged)
         let brandIcon=NSImageView();brandIcon.image=Brand.image(size:42);brandIcon.widthAnchor.constraint(equalToConstant:42).isActive=true;brandIcon.heightAnchor.constraint(equalToConstant:42).isActive=true
-        let brandCopy=vertical([text("A little shortcut to your day.",16,.semibold),text("Your clipboard history, always close at hand.",12,.regular,true)],spacing:5)
+        let version=Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "Unknown"
+        let build=Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "Unknown"
+        let brandCopy=vertical([text("A little shortcut to your day.",16,.semibold),text("Your clipboard history, always close at hand.",12,.regular,true),text("Version \(version) (build \(build))",11,.regular,true)],spacing:5)
         let banner=NSStackView(views:[brandIcon,brandCopy]);banner.spacing=18
         let takeover=NSButton(title:"Use ⌘⇧V & take over",target:self,action:#selector(useDefaultShortcut))
         takeover.bezelStyle = .rounded;takeover.contentTintColor=Brand.violet
@@ -132,7 +136,19 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
             card([text("Your login Keychain",13,.semibold),text("Each macOS account creates its own random encryption key in its Keychain. Your login password is never collected. Ad-hoc builds or a signing identity change may require approval again.",12,.regular,true),text("Sensitive content",13,.semibold),text("Content marked as sensitive is skipped. The source is inferred from the frontmost app; not all secrets can be detected. Pause recording when needed.",12,.regular,true)]),
             card([resetRow,text("For a lost key or a damaged vault. Resetting permanently deletes the vault and its key. You will be asked to confirm.",11,.regular,true)])
         ],spacing:16)
-        pages=[general,history,privacy,permissions]
+        let checkUpdate=NSButton(title:"Check for Updates…",target:self,action:#selector(checkForUpdates))
+        checkUpdate.bezelStyle = .rounded
+        let installUpdate=NSButton(title:"Update & Quit…",target:self,action:#selector(installUpdate))
+        installUpdate.bezelStyle = .rounded;installUpdate.contentTintColor=Brand.violet
+        let updateActions=NSStackView(views:[checkUpdate,installUpdate,NSView()]);updateActions.spacing=12
+        let updates=vertical([
+            heading("Updates","Keep kclip up to date with Homebrew."),
+            card([text("kclip",18,.semibold),text("Version \(version) (build \(build))",14,.medium)],tinted:true),
+            card([text("Homebrew updates",15,.semibold),text("Check for Updates opens Terminal and displays the latest and installed versions. Update & Quit closes kclip, runs its Homebrew upgrade, then reopens the app on success.",12,.regular,true),updateActions]),
+            card([text("Your history stays local",13,.semibold),text("Only Terminal and Homebrew access the network for this action. kclip keeps its network sandbox. Updates preserve your encrypted history and Keychain key.",12,.regular,true)]),
+            text("Homebrew must be installed. A matching manual installation can be adopted; if Homebrew reports a conflict, it leaves the app unchanged. Progress and errors appear in Terminal.",11,.regular,true)
+        ],spacing:16)
+        pages=[general,history,privacy,permissions,updates]
         for page in pages {
             page.translatesAutoresizingMaskIntoConstraints=false;host.addSubview(page)
             NSLayoutConstraint.activate([page.leadingAnchor.constraint(equalTo:host.leadingAnchor),page.trailingAnchor.constraint(equalTo:host.trailingAnchor),page.topAnchor.constraint(equalTo:host.topAnchor),page.bottomAnchor.constraint(lessThanOrEqualTo:host.bottomAnchor)])
@@ -153,6 +169,27 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
         }
     }
     func updateRecording(_ summary:String) { recordingControl.title=String(summary.prefix(100)) + " ▾";recordingControl.toolTip=summary }
+    @objc private func checkForUpdates() { openHomebrewAction(update:false) }
+    @objc private func installUpdate() { openHomebrewAction(update:true) }
+    private func openHomebrewAction(update:Bool) {
+        guard !openingTerminal else { return }
+        let name=update ? "Update-kclip" : "Check-for-Updates"
+        guard let script=Bundle.main.url(forResource:name,withExtension:"command",subdirectory:"Updates"),
+              let terminal=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Terminal") else {
+            message.stringValue="Could not find Terminal or the bundled update command.";return
+        }
+        openingTerminal=true
+        message.stringValue="Opening Terminal…"
+        let configuration=NSWorkspace.OpenConfiguration();configuration.activates=true
+        NSWorkspace.shared.open([script],withApplicationAt:terminal,configuration:configuration) { [weak self] _,error in
+            DispatchQueue.main.async {
+                guard let self else { return };self.openingTerminal=false
+                if let error { self.message.stringValue="Could not open Terminal: " + error.localizedDescription }
+                else if update { self.onUpdateStarted?() }
+                else { self.message.stringValue="The update check is running in Terminal. Its result will appear there." }
+            }
+        }
+    }
     @objc private func recordingPressed() { onRecordingControl?(recordingControl) }
     func acceptShortcut(_ shortcut:Shortcut) {
         do {
