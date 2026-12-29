@@ -8,9 +8,9 @@ History stays encrypted on your Mac, with a separate key for each macOS account.
 
 [Install](#install) · [First launch](#first-launch) · [Update](#update) · [Privacy](#privacy-and-network-access) · [Test reports](docs/test-reports/README.md)
 
-<p align="center"><img src="docs/images/settings-general.jpg" width="720" alt="General settings showing launch at login, recording controls, and the customizable Command-Shift-V shortcut"></p>
+<p align="center"><img src="docs/images/history-search.jpg" width="820" alt="Clipboard history filtered by project, showing three sample results on the left and the selected launch checklist in the preview on the right"></p>
 
-*Real screenshots from kclip 0.1.4. Settings screens are used here to keep personal clipboard contents out of the documentation.*
+*Search on the left, full-text preview on the right. This screenshot uses the actual kclip interface with fictional, in-memory sample entries in an isolated preview. No personal clipboard history was accessed.*
 
 ## Install
 
@@ -60,6 +60,8 @@ Clipboard history itself does not require Accessibility; direct paste does. With
 | Restore the default shortcut | **Use ⌘⇧V & take over**; another app's exclusive shortcut may need releasing first |
 | Set retention and exclusions | **Settings → History**; defaults are 100 entries and 7 days |
 | See the installed version | **Settings → General** or **Updates** |
+
+<p align="center"><img src="docs/images/settings-general.jpg" width="720" alt="General settings showing launch at login, recording controls, and the customizable Command-Shift-V shortcut"></p>
 
 Source-app exclusions and sensitive clipboard markers help avoid capturing secrets but cannot recognize every secret. Pause recording when needed. Deleting saved history does not clear your current system clipboard or existing system backups.
 
