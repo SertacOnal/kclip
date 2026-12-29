@@ -35,4 +35,4 @@ All fixture data is synthetic. Signing keys stayed in Keychain. Actual installed
 
 ## Installed release outcome
 
-0.1.5/build 6 was accepted by Apple, published to GitHub/Homebrew and installed through a 0.1.4 → 0.1.5 Homebrew upgrade. Installed integrity checks and the permissions screen passed. The separate UI automation attempt did not verify Enter-to-paste into its test target; physical-key verification and a two-device Handoff test remain outstanding. See the [verification journal](../verification.md) for exact scope.
+0.1.5/build 6 was accepted by Apple, published to GitHub/Homebrew and installed through a 0.1.4 → 0.1.5 Homebrew upgrade. Installed integrity checks and the permissions screen passed. The separate UI automation attempt did not verify Enter-to-paste into its test target. The owner subsequently tested Enter-to-paste on the installed 0.1.5/build 6 and confirmed it works. This is user-reported manual verification, not a successful automation result. A two-device Handoff test remains outstanding. See the [verification journal](../verification.md) for exact scope.

@@ -2,7 +2,7 @@
 
 Current tested app: **0.1.5, build 6**, source commit `8ac29754cf52a4a03afa422a652673b3dc18a743`. Tests were performed on the maintainer's Apple Silicon Mac running macOS 27.2.1. Reports distinguish live observations, source review and remaining gaps; they are not an independent security certification.
 
-See also the [0.1.5 security-fix report](2026-12-29-security-fixes.md) for the newer packaging, signed-peer and clipboard replay regressions. The historical release table below retains its original 0.1.4 scope. For 0.1.5, all automated gates and installed integrity/permission checks passed; UI automation did not confirm Enter-to-paste into its synthetic target. See the [verification journal](../verification.md) for this remaining manual check.
+See also the [0.1.5 security-fix report](2026-12-29-security-fixes.md) for the newer packaging, signed-peer and clipboard replay regressions. The historical release table below retains its original 0.1.4 scope. For 0.1.5, all automated gates and installed integrity/permission checks passed. The owner subsequently confirmed Enter-to-paste works on the installed release, completing the manual paste check; the earlier UI automation attempt remains inconclusive. See the [verification journal](../verification.md) for the separate evidence records.
 
 ## Historical 0.1.4 results
 
