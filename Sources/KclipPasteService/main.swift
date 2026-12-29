@@ -26,6 +26,54 @@ if CommandLine.arguments.contains("--self-test-network") {
 final class PasteService:NSObject,PasteServiceProtocol {
     let callerPID:pid_t
     private var operation=UUID()
+    private var launchingHomebrew=false
+    func launchHomebrew(update:Bool,withReply reply:@escaping (Bool,String)->Void) {
+        DispatchQueue.main.async {
+            guard !self.launchingHomebrew else {reply(false,"A Homebrew action is already starting.");return}
+            let appURL=Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            let name=update ? "Update-kclip.command" : "Check-for-Updates.command"
+            let script=appURL.appendingPathComponent("Contents/Resources/Updates/" + name)
+            guard FileManager.default.isExecutableFile(atPath:script.path),
+                  let terminal=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Terminal"),
+                  let home=getpwuid(getuid())?.pointee.pw_dir else {
+                reply(false,"Terminal or the bundled Homebrew action is unavailable.");return
+            }
+            let directory=URL(fileURLWithPath:String(cString:home)).appendingPathComponent("Library/Caches/local.kclip.updates",isDirectory:true)
+            let marker=directory.appendingPathComponent(update ? "update.started" : "check.started")
+            do {
+                if FileManager.default.fileExists(atPath:directory.path) {
+                    let attributes=try FileManager.default.attributesOfItem(atPath:directory.path)
+                    guard attributes[.type] as? FileAttributeType == .typeDirectory else {
+                        reply(false,"The update status directory is not a regular directory.");return
+                    }
+                } else {
+                    try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
+                }
+                if FileManager.default.fileExists(atPath:marker.path) {try FileManager.default.removeItem(at:marker)}
+            } catch {reply(false,"Could not prepare the update status: " + error.localizedDescription);return}
+            self.launchingHomebrew=true
+            let configuration=NSWorkspace.OpenConfiguration();configuration.activates=true
+            NSWorkspace.shared.open([script],withApplicationAt:terminal,configuration:configuration) { _,error in
+                DispatchQueue.main.async {
+                    if let error {self.launchingHomebrew=false;reply(false,error.localizedDescription);return}
+                    // LaunchServices accepting a request does not prove Terminal ran it.
+                    self.waitForHomebrewStart(marker:marker,action:update ? "update" : "check",deadline:Date().addingTimeInterval(20),reply:reply)
+                }
+            }
+        }
+    }
+    private func waitForHomebrewStart(marker:URL,action:String,deadline:Date,reply:@escaping (Bool,String)->Void) {
+        if let value=try? String(contentsOf:marker,encoding:.utf8),value == action + "\n" {
+            launchingHomebrew=false;reply(true,"");return
+        }
+        guard Date() < deadline else {
+            launchingHomebrew=false
+            reply(false,"Terminal did not start the Homebrew command. Check any macOS alert; kclip will stay open.");return
+        }
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.2) {
+            self.waitForHomebrewStart(marker:marker,action:action,deadline:deadline,reply:reply)
+        }
+    }
     func permission(request:Bool,withReply reply:@escaping (Bool)->Void) {
         DispatchQueue.main.async {
             let options=[kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String:request] as CFDictionary

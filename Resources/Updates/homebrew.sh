@@ -44,8 +44,21 @@ kclip_homebrew() {
     fi
 }
 
+kclip_mark_started() {
+    local action="$1"
+    case "$action" in check|update) ;; *) return 2 ;; esac
+    # A receipt proves the shell actually started; LaunchServices callbacks alone do not.
+    local receipt_dir="$HOME/Library/Caches/local.kclip.updates" receipt
+    if [ -L "$receipt_dir" ]; then echo 'Invalid update status directory.' >&2; return 1; fi
+    (umask 077; mkdir -p "$receipt_dir") || return 1
+    receipt=$(mktemp "$receipt_dir/start.XXXXXX") || return 1
+    printf '%s\n' "$action" > "$receipt" || return 1
+    mv -f "$receipt" "$receipt_dir/$action.started" || return 1
+}
+
 kclip_terminal_action() {
     local brew action="$1" status
+    kclip_mark_started "$action" || return $?
     export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
     if [ -x /opt/homebrew/bin/brew ]; then brew=/opt/homebrew/bin/brew
     elif [ -x /usr/local/bin/brew ]; then brew=/usr/local/bin/brew

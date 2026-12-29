@@ -48,6 +48,21 @@ final class DirectPaste {
         DispatchQueue.main.asyncAfter(deadline:.now()+5) {finish(false,"The permission check timed out.")}
     }
 
+    func launchHomebrew(update:Bool,completion:@escaping (String?)->Void) {
+        var completed=false
+        let finish:(String?)->Void={ error in
+            guard !completed else {return};completed=true;completion(error)
+        }
+        guard sessionAvailable() else {finish("Unlock your Mac before starting a Homebrew action.");return}
+        guard let helper=proxy(failure:{finish("The system helper could not start Homebrew.")}) else {
+            finish("The system helper could not be reached.");return
+        }
+        helper.launchHomebrew(update:update) { success,message in
+            DispatchQueue.main.async {finish(success ? nil : message)}
+        }
+        DispatchQueue.main.asyncAfter(deadline:.now()+30) {finish("The Homebrew command did not start. kclip will stay open.")}
+    }
+
     func cancel() {pendingPaste=false;request=UUID();(connection?.remoteObjectProxy as? PasteServiceProtocol)?.cancel()}
     func paste(changeCount:Int,completion:@escaping (String?)->Void) {
         let token=UUID();request=token;pendingPaste=false

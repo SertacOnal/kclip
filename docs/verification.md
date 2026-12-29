@@ -153,3 +153,8 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Homebrew performed a real 0.1.0 → 0.1.1 upgrade. Installed signature/staple/Gatekeeper checks pass. Native Settings shows Version 0.1.1 (build 2) in General and Updates.
 - Check for Updates opened Terminal successfully; Terminal's UI is blocked by the automation tool, so its displayed result was not inspected. Update & Quit closed the app and a new app process appeared, consistent with the successful script's reopen path. Settings reopened correctly; Direct paste remains Allowed and recording remains on. Existing history loaded without renewed Keychain authorization.
 - The actual version upgrade was via Homebrew CLI; the new Settings update action was exercised on the already-current version. No claim of a newer-version Settings-triggered upgrade yet.
+
+## Correction: sandboxed Terminal document launch
+
+- User screenshot disproved the earlier Settings-to-Terminal success interpretation: macOS rejects executable documents opened by the sandboxed GUI even when LaunchServices initially accepts the request. The prior observed app restart was not sufficient proof of execution.
+- Moved the two fixed bundle-resource launch requests to the existing authenticated XPC helper, retaining its network/vault deny profile. Added a shell-created startup receipt and a 20-second fail-closed wait; the GUI stays open if execution is blocked. No arbitrary path/command crosses XPC.

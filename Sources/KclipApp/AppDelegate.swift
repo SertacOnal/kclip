@@ -270,6 +270,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             controller.onDirectPastePermission={ [weak self] in self?.enableDirectPaste() }
             controller.onRecordingControl={ [weak self] anchor in self?.showRecordingMenu(anchor) }
             controller.updateRecording(recordingSummary)
+            controller.onHomebrewAction={ [weak self] update,completion in self?.directPaste.launchHomebrew(update:update,completion:completion) }
             controller.onUpdateStarted={ NSApp.terminate(nil) }
             controller.onReset={ [weak self] in self?.resetVault() }
             settings=controller
