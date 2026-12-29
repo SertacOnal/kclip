@@ -7,10 +7,12 @@ kclip_homebrew() {
     "$brew" update || return $?
     info=$(HOMEBREW_NO_AUTO_UPDATE=1 "$brew" info --json=v2 --cask SertacOnal/tap/kclip) || return $?
     latest=$(printf '%s' "$info" | /usr/bin/plutil -extract casks.0.version raw -o - -) || return $?
-    installed=$(printf '%s' "$info" | /usr/bin/plutil -extract casks.0.installed json -o - -) || return $?
-    if [ "$installed" != null ]; then
-        installed=$(printf '%s' "$info" | /usr/bin/plutil -extract casks.0.installed raw -o - -) || return $?
-    fi
+    type=$(printf '%s' "$info" | /usr/bin/plutil -type casks.0.installed -) || return $?
+    case "$type" in
+        string) installed=$(printf '%s' "$info" | /usr/bin/plutil -extract casks.0.installed raw -o - -) || return $? ;;
+        "(any)") installed=null ;; # plutil represents JSON null as the any type.
+        *) echo 'Invalid installed version in Homebrew response.' >&2; return 1 ;;
+    esac
     printf '\nLatest Homebrew version: %s\nInstalled via Homebrew: %s\n' "$latest" "$installed"
     if [ "$action" = check ]; then
         if [ "$installed" = null ] || [ -z "$installed" ]; then

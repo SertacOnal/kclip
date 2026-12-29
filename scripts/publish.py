@@ -153,14 +153,14 @@ def main():
     state_path.parent.mkdir(parents=True, exist_ok=True)
     with (ROOT / 'work/publish.lock').open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if state is None:
-            state = dict(identity)
-            save(state_path, state)
         run('git', 'fetch', 'origin', 'main')
         run('git', 'merge-base', '--is-ancestor', 'origin/main', commit)
         run(sys.executable, '-m', 'unittest', 'discover', '-s', 'Tests/ReleaseTools')
         run('./scripts/verify.sh')
         require_clean(ROOT)
+        if state is None:
+            state = dict(identity)
+            save(state_path, state)
         run(sys.executable, 'scripts/release.py', env=env)
         require_clean(ROOT)
         if run('git', 'rev-parse', 'HEAD', capture=True) != commit:
