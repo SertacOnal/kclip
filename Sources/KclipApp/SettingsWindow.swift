@@ -11,45 +11,105 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
     private let days=NSPopUpButton()
     private let excluded=NSTextView()
     private let login=NSButton(checkboxWithTitle:"Launch kclip at login",target:nil,action:nil)
+    private var pages:[NSView]=[]
+    private var tabButtons:[NSButton]=[]
     private var eventMonitor: Any?
     private(set) var isRecording=false
     var onShortcut: ((Shortcut)throws->Void)?
     var onPreferences: (()->Bool)?
     var onReset: (()->Void)?
     init() {
-        let window=NSWindow(contentRect:NSRect(x:0,y:0,width:580,height:620),styleMask:[.titled,.closable],backing:.buffered,defer:false)
+        let window=NSWindow(contentRect:NSRect(x:0,y:0,width:840,height:640),styleMask:[.titled,.closable],backing:.buffered,defer:false)
         window.appearance=NSAppearance(named:.darkAqua);window.backgroundColor=Brand.surface
-        window.title="kclip · Settings";window.isReleasedWhenClosed=false
+        window.title="kclip Settings";window.titlebarAppearsTransparent=true;window.isReleasedWhenClosed=false
         super.init(window:window);window.delegate=self
-        let title=NSTextField(labelWithString:"Your settings. Local and simple.");title.font = .systemFont(ofSize:22,weight:.semibold)
-        let label=NSTextField(labelWithString:"Launch shortcut")
+        let root=NSView();window.contentView=root
+        func text(_ value:String,_ size:CGFloat=13,_ weight:NSFont.Weight = .regular,_ secondary:Bool=false)->NSTextField {
+            let label=NSTextField(wrappingLabelWithString:value);label.font = .systemFont(ofSize:size,weight:weight)
+            label.textColor=secondary ? .secondaryLabelColor : .labelColor;return label
+        }
+        func vertical(_ views:[NSView],spacing:CGFloat=12)->NSStackView {
+            let stack=NSStackView(views:views);stack.orientation = .vertical;stack.alignment = .leading;stack.spacing=spacing
+            for view in views {view.widthAnchor.constraint(equalTo:stack.widthAnchor).isActive=true}
+            return stack
+        }
+        func card(_ views:[NSView],tinted:Bool=false)->NSView {
+            let box=NSView();box.wantsLayer=true;box.layer?.cornerRadius=12
+            box.layer?.backgroundColor=(tinted ? Brand.violet.withAlphaComponent(0.13) : NSColor.white.withAlphaComponent(0.035)).cgColor
+            box.layer?.borderColor=NSColor.white.withAlphaComponent(0.065).cgColor;box.layer?.borderWidth=1
+            let stack=vertical(views);stack.translatesAutoresizingMaskIntoConstraints=false;box.addSubview(stack)
+            NSLayoutConstraint.activate([stack.leadingAnchor.constraint(equalTo:box.leadingAnchor,constant:20),stack.trailingAnchor.constraint(equalTo:box.trailingAnchor,constant:-20),stack.topAnchor.constraint(equalTo:box.topAnchor,constant:18),stack.bottomAnchor.constraint(equalTo:box.bottomAnchor,constant:-18)])
+            return box
+        }
+        func row(_ title:String,_ control:NSView)->NSView {
+            let label=text(title,12,.medium,true);label.widthAnchor.constraint(equalToConstant:130).isActive=true
+            let row=NSStackView(views:[label,control]);row.orientation = .horizontal;row.spacing=18;row.alignment = .centerY
+            control.widthAnchor.constraint(equalTo:row.widthAnchor,constant:-148).isActive=true
+            return row
+        }
+        func heading(_ title:String,_ subtitle:String)->NSView {vertical([text(title,23,.semibold),text(subtitle,12,.regular,true)],spacing:5)}
+        let tabs=NSStackView();tabs.orientation = .horizontal;tabs.spacing=8;tabs.translatesAutoresizingMaskIntoConstraints=false
+        for (index,item) in [("General","gearshape"),("History","clock.arrow.circlepath"),("Privacy","lock.shield")].enumerated() {
+            let button=NSButton(title:item.0,target:self,action:#selector(changePage(_:)))
+            button.image=NSImage(systemSymbolName:item.1,accessibilityDescription:nil)?.withSymbolConfiguration(.init(pointSize:23,weight:.regular))
+            button.imagePosition = .imageAbove;button.isBordered=false;button.font = .systemFont(ofSize:12,weight:.semibold)
+            button.tag=index;button.wantsLayer=true;button.layer?.cornerRadius=10;button.setAccessibilityLabel(item.0 + " settings")
+            button.widthAnchor.constraint(equalToConstant:104).isActive=true;button.heightAnchor.constraint(equalToConstant:66).isActive=true
+            tabs.addArrangedSubview(button);tabButtons.append(button)
+        }
+        root.addSubview(tabs)
+        let separator=NSBox();separator.boxType = .separator;separator.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(separator)
+        let host=NSView();host.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(host)
+        message.textColor = .secondaryLabelColor;message.font = .systemFont(ofSize:11);message.maximumNumberOfLines=2
+        message.translatesAutoresizingMaskIntoConstraints=false;root.addSubview(message)
+        NSLayoutConstraint.activate([tabs.centerXAnchor.constraint(equalTo:root.centerXAnchor),tabs.topAnchor.constraint(equalTo:root.topAnchor,constant:10),separator.topAnchor.constraint(equalTo:tabs.bottomAnchor,constant:14),separator.leadingAnchor.constraint(equalTo:root.leadingAnchor),separator.trailingAnchor.constraint(equalTo:root.trailingAnchor),host.topAnchor.constraint(equalTo:separator.bottomAnchor,constant:28),host.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:78),host.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-78),host.bottomAnchor.constraint(equalTo:root.bottomAnchor,constant:-56),message.leadingAnchor.constraint(equalTo:host.leadingAnchor),message.trailingAnchor.constraint(equalTo:host.trailingAnchor),message.bottomAnchor.constraint(equalTo:root.bottomAnchor,constant:-18)])
+
         record.title=prefs.shortcut.label + "  ·  Change";record.bezelStyle = .rounded;record.target=self;record.action=#selector(recordShortcut)
+        record.font = .systemFont(ofSize:15,weight:.semibold);record.heightAnchor.constraint(equalToConstant:38).isActive=true
         record.setAccessibilityLabel("Change the launch shortcut")
-        message.textColor = .secondaryLabelColor;message.font = .systemFont(ofSize:11);message.maximumNumberOfLines=3
-        count.addItems(withTitles:["50","100","250","500","1000"]);count.selectItem(withTitle:String(prefs.count))
-        days.addItems(withTitles:["1","7","30","90"]);days.selectItem(withTitle:String(prefs.days))
-        let limits=NSStackView(views:[NSTextField(labelWithString:"Keep up to"),count,NSTextField(labelWithString:"items ·"),days,NSTextField(labelWithString:"days")]);limits.orientation = .horizontal
-        let note=NSTextField(wrappingLabelWithString:"Lowering these limits deletes older entries. Maximum size: 64 KiB per entry and 4 MiB in total.")
-        note.textColor = .secondaryLabelColor;note.font = .systemFont(ofSize:11)
-        let excludedLabel=NSTextField(labelWithString:"Excluded application bundle IDs (one per line)")
-        excludedLabel.font = .systemFont(ofSize:12)
+        login.state=SMAppService.mainApp.status == .enabled ? .on : .off;login.target=self;login.action=#selector(loginChanged)
+        let brandIcon=NSImageView();brandIcon.image=Brand.image(size:42);brandIcon.widthAnchor.constraint(equalToConstant:42).isActive=true;brandIcon.heightAnchor.constraint(equalToConstant:42).isActive=true
+        let brandCopy=vertical([text("A little shortcut to your day.",16,.semibold),text("Your clipboard and calculator, always close at hand.",12,.regular,true)],spacing:5)
+        let banner=NSStackView(views:[brandIcon,brandCopy]);banner.spacing=18
+        let general=vertical([
+            heading("General","Make kclip part of your everyday workflow."),
+            card([banner],tinted:true),
+            card([row("Startup",login),row("Keyboard shortcut",record)]),
+            card([text("Ready when you are",13,.semibold),text("Use your shortcut to open kclip from any app. Search your history or type a calculation, then press Return to copy the result.",12,.regular,true)]),
+            text("Startup and shortcut changes are saved automatically.",11,.regular,true)
+        ],spacing:18)
+
+        count.addItems(withTitles:["50","100","250","500","1000"]);count.selectItem(withTitle:String(prefs.count));count.setAccessibilityLabel("Maximum history entries")
+        days.addItems(withTitles:["1","7","30","90"]);days.selectItem(withTitle:String(prefs.days));days.setAccessibilityLabel("History retention in days")
+        let limits=NSStackView(views:[text("Keep up to",12,.medium,true),count,text("items for",12,.regular,true),days,text("days",12,.regular,true),NSView()]);limits.spacing=10
         excluded.isRichText=false;excluded.font = .monospacedSystemFont(ofSize:12,weight:.regular);excluded.string=prefs.exclusions.sorted().joined(separator:"\n")
-        excluded.setAccessibilityLabel("Excluded applications")
-        let scroll=NSScrollView();scroll.documentView=excluded;scroll.hasVerticalScroller=true;scroll.borderType = .bezelBorder
-        excluded.isVerticallyResizable=true;excluded.isHorizontallyResizable=false
+        excluded.setAccessibilityLabel("Excluded applications");excluded.textContainerInset=NSSize(width:10,height:10)
+        excluded.backgroundColor=Brand.surface;excluded.isVerticallyResizable=true;excluded.isHorizontallyResizable=false
         excluded.autoresizingMask=[.width];excluded.textContainer?.widthTracksTextView=true
-        login.state=SMAppService.mainApp.status == .enabled ? .on : .off
-        login.target=self;login.action=#selector(loginChanged)
-        let privacy=NSTextField(wrappingLabelWithString:"History is encrypted with AES-256-GCM; the key is stored in your login Keychain. No cloud or network access. This local build has no hardware device binding; macOS may ask for permission again after an update.\n\nContent marked as sensitive is skipped. The source is inferred from the frontmost app; not all secrets can be detected. Pause recording when needed.")
-        privacy.font = .systemFont(ofSize:11);privacy.textColor = .secondaryLabelColor
-        let save=NSButton(title:"Save history settings",target:self,action:#selector(savePreferences));save.bezelStyle = .rounded
-        let reset=NSButton(title:"Reset locked / damaged vault…",target:self,action:#selector(resetVault));reset.bezelStyle = .rounded
-        let footer=NSStackView(views:[save,NSView(),reset]);footer.orientation = .horizontal
-        let stack=NSStackView(views:[title,label,record,message,limits,note,excludedLabel,scroll,login,privacy,footer])
-        stack.orientation = .vertical;stack.alignment = .leading;stack.spacing=14;stack.translatesAutoresizingMaskIntoConstraints=false
-        let root=NSView();window.contentView=root;root.addSubview(stack)
-        NSLayoutConstraint.activate([stack.topAnchor.constraint(equalTo:root.topAnchor,constant:22),stack.leadingAnchor.constraint(equalTo:root.leadingAnchor,constant:22),stack.trailingAnchor.constraint(equalTo:root.trailingAnchor,constant:-22),stack.bottomAnchor.constraint(lessThanOrEqualTo:root.bottomAnchor,constant:-20),scroll.heightAnchor.constraint(equalToConstant:130)])
-        for view in [message,note,scroll,privacy,footer] { view.widthAnchor.constraint(equalTo:stack.widthAnchor).isActive=true }
+        let scroll=NSScrollView();scroll.documentView=excluded;scroll.hasVerticalScroller=true;scroll.borderType = .noBorder
+        scroll.wantsLayer=true;scroll.layer?.cornerRadius=8;scroll.heightAnchor.constraint(equalToConstant:116).isActive=true
+        let save=NSButton(title:"Save history settings",target:self,action:#selector(savePreferences));save.bezelStyle = .rounded;save.contentTintColor=Brand.violet
+        let saveRow=NSStackView(views:[NSView(),save]);saveRow.orientation = .horizontal
+        let history=vertical([
+            heading("History","Keep what you need. Let the rest go."),
+            card([limits,text("Lowering these limits deletes older entries. Maximum size: 64 KiB per entry and 4 MiB in total.",11,.regular,true)]),
+            card([text("Excluded applications",13,.semibold),text("Enter one application bundle ID per line.",11,.regular,true),scroll]),
+            saveRow
+        ],spacing:16)
+        let reset=NSButton(title:"Reset vault…",target:self,action:#selector(resetVault));reset.bezelStyle = .rounded;reset.contentTintColor = .systemRed
+        let resetRow=NSStackView(views:[text("Locked or damaged vault?",13,.medium),NSView(),reset]);resetRow.orientation = .horizontal
+        let privacy=vertical([
+            heading("Privacy","Stored on your Mac. Under your control."),
+            card([text("Encrypted & local",15,.semibold),text("History is encrypted with AES-256-GCM. The key is stored in your login Keychain. No cloud, analytics or network access.",12,.regular,true)],tinted:true),
+            card([text("Your login Keychain",13,.semibold),text("This local build has no hardware device binding. macOS may ask for permission again after an update.",12,.regular,true),text("Sensitive content",13,.semibold),text("Content marked as sensitive is skipped. The source is inferred from the frontmost app; not all secrets can be detected. Pause recording when needed.",12,.regular,true)]),
+            card([resetRow,text("For a lost key or a damaged vault. Resetting permanently deletes the vault and its key. You will be asked to confirm.",11,.regular,true)])
+        ],spacing:16)
+        pages=[general,history,privacy]
+        for page in pages {
+            page.translatesAutoresizingMaskIntoConstraints=false;host.addSubview(page)
+            NSLayoutConstraint.activate([page.leadingAnchor.constraint(equalTo:host.leadingAnchor),page.trailingAnchor.constraint(equalTo:host.trailingAnchor),page.topAnchor.constraint(equalTo:host.topAnchor),page.bottomAnchor.constraint(lessThanOrEqualTo:host.bottomAnchor)])
+        }
+        selectPage(0)
         eventMonitor=NSEvent.addLocalMonitorForEvents(matching:.keyDown) { [weak self] event in
             guard let self,self.isRecording,self.window?.isKeyWindow==true else { return event }
             if event.keyCode==53 { self.finishRecording();return nil }
@@ -66,6 +126,19 @@ final class SettingsWindow: NSWindowController, NSWindowDelegate {
                 self.prefs.shortcut=shortcut;self.message.stringValue="Shortcut saved: \(label)"
             } catch { self.message.stringValue=error.localizedDescription }
             self.finishRecording();return nil
+        }
+    }
+    @objc private func changePage(_ sender:NSButton) {
+        if isRecording { finishRecording();message.stringValue="" }
+        window?.makeFirstResponder(window?.contentView)
+        selectPage(sender.tag)
+    }
+    private func selectPage(_ index:Int) {
+        for (i,page) in pages.enumerated() { page.isHidden=i != index }
+        for (i,button) in tabButtons.enumerated() {
+            button.state=i == index ? .on : .off
+            button.layer?.backgroundColor=(i == index ? NSColor.white.withAlphaComponent(0.08) : NSColor.clear).cgColor
+            button.contentTintColor=i == index ? .labelColor : .secondaryLabelColor
         }
     }
     required init?(coder:NSCoder) { fatalError("not implemented") }

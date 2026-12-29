@@ -39,3 +39,11 @@ Son kurulu sürümde hesaplama (`125*1,20 = 150`, `(12+8)/4 = 5`), Command-A ile
 - Translated all app-owned interface text, menus, accessibility labels, permission descriptions, confirmation dialogs and error messages to English. New Keychain item display labels are English; service/account identifiers are unchanged.
 - Declared English as the bundle language and explicitly use English date labels. Calculator example uses a decimal point; both supported decimal input styles remain available.
 - 74 core checks passed. Release build and strict installed-app signature verification passed. Inspected installed main window and settings to confirm English text and layout.
+
+## 2026-12-29 — Settings panel refresh
+
+- Used the user's open Raycast Settings window as a visual reference: icon navigation, aligned settings rows and generous section spacing.
+- Reorganized the existing settings into General, History and Privacy tabs with rounded cards, an original brand banner, a prominent shortcut recorder and separate vault recovery controls. Interface remains English.
+- Tab changes cancel an active shortcut recording without changing the saved shortcut. History edits remain in the existing controls until explicitly saved; startup and shortcut actions retain their existing behavior.
+- Inspected all three tabs in the installed app, verified shortcut capture cancellation on tab changes, and checked the final 840×640 content layout. No history or privacy settings were changed during verification.
+- Release build, strict installed-app signature verification and 74 core checks passed.
