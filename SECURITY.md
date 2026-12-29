@@ -1,0 +1,35 @@
+# Güvenlik modeli
+
+## Saklama ve anahtar
+
+CryptoKit AES.GCM, 256 bit SecRandomCopyBytes anahtarı, her yazmada taze nonce ve doğrulanan sürüm başlığı kullanılır. Pano metni, tarih ve tahmini kaynak birlikte şifrelenir. Kasa atomik değiştirilir; dizin 0700, dosya 0600. Formatı tanınmayan/bozuk kasa, yanlış veya eksik anahtar durumunda okuma başarısızdır. Uygulama mutasyonları önce mevcut kasayı doğrular; böyle bir hatayı boş geçmiş sanıp dosyanın üzerine yazmaz.
+
+Çalışma zamanı dosyası sandbox’ın Application Support/kclip/history.kcv konumundadır (normal kurulumda `~/Library/Containers/local.kclip/Data/Library/Application Support/kclip/history.kcv`). Kaynak deposuna yazılmaz. Pano metnini içeren açık metin geçici dosya veya log üretilmez. Dosya uzunluğu, dosya sistemi zamanları ve uygulama ayarları şifreli değildir.
+
+Kullanıcının onayladığı yerel backend **klasik login Keychain**: `local.kclip.history.v1` servisi, `vault-key` hesabı, yalnızca oluşturucu imzalı uygulamanın güvenildiği ACL, senkronizasyon kapalı. Giriş parolasından uygulama içinde anahtar türetilmez. Keychain’i açma/yetkilendirme macOS’a bırakılır. “Her uygulama erişebilir” ACL’si verilmez. Kod imzası değişen build için işletim sistemi izin isteyebilir; bu izin otomatik verilmez veya atlanmaz.
+
+Bu backend, ThisDeviceOnly/Secure Enclave cihaz bağı sağlamaz. Şifreli geçmiş dosyasının **tek başına** çalınması okumaya yetmez; Keychain ve onu açma olanağının birlikte ele geçirilmesi ayrı bir tehdittir. Data Protection Keychain’e ileride geçiş, uygun Apple imzası/provisioning ve açık veri göçü gerektirir; sessiz backend değişimi yoktur.
+
+## Çalışırken
+
+- App Sandbox açık, network.client/network.server yetkileri yoktur. Kendi web sunucusu, telemetri, analiz SDK’sı, uzaktan script veya güncelleyici yoktur.
+- Ekran kilidi, uyku ve kullanıcı oturumu değişiminde arayüz kapanır; kayıt durur; görüntülenen kayıtlar bırakılır. İşletim sistemi oturum durumu ayrıca kontrol edilir. Kilit açılınca panoda bekleyen eski içerik kaydedilmez.
+- Anahtar önbelleğe alınmaz; her kasa işlemi Keychain üzerinden anahtarı alır. Pencere kapalıyken çözümlenmiş geçmiş yalnızca işlem süresince kullanılır. Swift/OS bellek kopyalarının sıfırlanması, swap/crash dump içeriğinin yokluğu garanti edilmez.
+- Genel pano başka uygulamalarca okunabilir. Kullanıcı seçilen kaydı panoya kopyaladığında içerik tekrar sistem panosundadır. kclip bunu tüm uygulamalardan gizleyemez.
+- Hassas/geçici/otomatik pano işaretleri atlanır. Her parola yöneticisi veya kaynak bu işaretleri koymaz. Kaynak dışlaması öndeki uygulamayı kullanır; arka planda pano yazan gerçek kaynak kesin tespit edilemez. Sırlarla çalışırken duraklatın.
+- Modern macOS pano erişim izni ve Keychain izinleri işletim sisteminin denetimindedir. Uygulama güvenlik uyarılarını atlatmaz.
+
+## Silme, kurtarma ve riskler
+
+Silme şifreli kasayı günceller. Diskin APFS snapshot’ları, Time Machine, SSD blokları veya mevcut sistem panosu temizlenmez. Fiziksel güvenli silme/cryptographic erasure garantisi yoktur. Tüm geçmişi silme normal kasayı doğruladıktan sonra boş kasa yazar; anahtar değişmez.
+
+Keychain anahtarı kaybolursa kurtarma parolası yoktur. Hata durumunda mevcut kasa korunur. “Kilitli / bozuk kasayı sıfırla” ayrı açık onayla dosyayı ve Keychain öğesini siler, izlemeyi kapatır. Bu işlem eski geçmişi kurtarmaz.
+
+Açık kullanıcı oturumunu/işletim sistemini ele geçiren kötü amaçlı yazılım, yetkili ekran kaydı, aynı kullanıcıyla dosya değiştirme ve güvenilmeyen build zinciri kapsam dışında kalan risklerdir. “Hiçbir şekilde çalınamaz” garantisi verilmez. Bağımlılık bulunmaması, açık kaynak ve sandbox riski azaltır; mutlak güvenlik oluşturmaz.
+
+## Doğrulama
+
+`verify.sh`: hesaplama sınırları, geçmiş kotası/silme, şifreli saklama, kurcalama/yanlış anahtar reddi ve kapalı pano yakalama kuralları.
+`diagnostics.sh`: gerçek Apple Security/CryptoKit API’leriyle sentetik sandbox kasası, özel isimli pano ile hassas işaret/duraklatma, hotkey çakışması ve sandbox’ın giden soketi reddetmesi. Üretim Keychain öğesine ve gerçek genel panoya dokunmaz.
+
+Gerçek ekran kilidi, uyku ve yeniden giriş testi kullanıcı oturumunu keser; yapılmadığı sürece doğrulandı diye raporlanmaz. Keychain ACL güncelleme izinleri ve otomatik oturum başlangıcı dağıtım konumuyla birlikte kullanıcı tarafından doğrulanmalıdır.

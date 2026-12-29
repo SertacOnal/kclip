@@ -1,0 +1,51 @@
+import Foundation
+import CryptoKit
+import KclipCore
+import KclipPlatform
+import Darwin
+import AppKit
+import Carbon
+
+// Separate diagnostic executable: synthetic values only; never reads the general pasteboard.
+let keychain=KeychainKey(service:"local.kclip.diagnostics."+UUID().uuidString)
+let folder=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("kclip-diagnostics-"+UUID().uuidString)
+defer { try? keychain.remove(); try? FileManager.default.removeItem(at:folder) }
+do {
+    let key=try keychain.load(createIfMissing:true)
+    let reloaded=try keychain.load(createIfMissing:false,allowInteraction:false)
+    let vault=Vault(url:folder.appendingPathComponent("sample.kcv"))
+    let entries=[HistoryEntry(text:"KCLIP_SYNTHETIC_TEST_ONLY")]
+    try vault.save(entries,key:key)
+    guard try vault.load(key:reloaded)==entries else { throw VaultError.invalidFile }
+    print("PASS: sandboxed login Keychain and encrypted persistence")
+    let board=NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    let monitor=ClipboardMonitor(board:board)
+    var captured:[String]=[]
+    monitor.active={ true };monitor.onText={ text,_ in captured.append(text) }
+    board.clearContents();board.setString("SYNTHETIC_CAPTURE",forType:.string);monitor.poll();monitor.poll()
+    guard captured == ["SYNTHETIC_CAPTURE"] else { print("FAIL: capture count=\(captured.count); bytes=\(board.data(forType:.string)?.count ?? -1); text match=\(board.string(forType:.string) == "SYNTHETIC_CAPTURE")");exit(1) }
+    board.clearContents();board.setString("SYNTHETIC_SECRET",forType:.string)
+    board.setData(Data(),forType:NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"));monitor.poll()
+    guard captured.count==1 else { print("FAIL: sensitive/pause count=\(captured.count)");exit(1) }
+    monitor.active={ false };board.clearContents();board.setString("SYNTHETIC_PAUSED",forType:.string);monitor.poll()
+    monitor.active={ true };monitor.poll()
+    guard captured.count==1 else { print("FAIL: sensitive/pause count=\(captured.count)");exit(1) }
+    print("PASS: isolated pasteboard capture, sensitive exclusion and pause")
+    _ = NSApplication.shared
+    let first=HotKey(),second=HotKey()
+    let a=Shortcut(code:UInt32(kVK_F19),modifiers:UInt32(controlKey|optionKey|shiftKey),label:"test A")
+    let b=Shortcut(code:UInt32(kVK_F18),modifiers:UInt32(controlKey|optionKey|shiftKey),label:"test B")
+    try first.replace(with:a);try second.replace(with:b)
+    do { try first.replace(with:b);print("FAIL: collision accepted");exit(1) } catch {}
+    guard first.current==a else { throw VaultError.invalidFile }
+    print("PASS: shortcut conflict retains previous registration")
+    let fd=socket(AF_INET,SOCK_STREAM,0)
+    var addr=sockaddr_in();addr.sin_family=sa_family_t(AF_INET);addr.sin_port=UInt16(9).bigEndian;addr.sin_addr.s_addr=inet_addr("127.0.0.1")
+    let result=withUnsafePointer(to:&addr) { p in p.withMemoryRebound(to:sockaddr.self,capacity:1) { connect(fd,$0,socklen_t(MemoryLayout<sockaddr_in>.size)) } }
+    let error=errno;close(fd)
+    guard result == -1 && (error == EPERM || error == EACCES) else {
+        print("FAIL: network sandbox restriction not verified (errno \(error))");exit(1)
+    }
+    print("PASS: outbound socket denied by sandbox")
+} catch { print("FAIL: \(error.localizedDescription)");exit(1) }
