@@ -1,5 +1,7 @@
 # Doğrulama — 29 Aralık 2026
 
+> Historical journal: entries describe the state at their original time, including superseded behavior and failed approaches. For the current tested release and limitations, start with the [test report index](test-reports/README.md).
+
 Ortam: Apple Silicon, macOS 27.2.1, Swift 6.4.2 Command Line Tools. Tam Xcode/XCTest ve Apple code-signing identity kurulu değil.
 
 - Çekirdek: 74 bağımsız kontrol geçti. Hesaplama, limitler, seçimli silme, şifreli dosya, yanlış anahtar/kurcalama, eksik anahtar, güvenli olmayan yol ve hata sırasında orijinal dosyanın korunması.
